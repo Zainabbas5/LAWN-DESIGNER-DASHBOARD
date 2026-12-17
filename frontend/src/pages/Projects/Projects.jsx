@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Search, Pencil, DollarSign, ArrowUpDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useProjectStore from '../../store/projectStore';
@@ -182,14 +182,22 @@ export default function Projects() {
 }
 
 function ProjectCard({ project: p, onDelete }) {
+  const navigate = useNavigate();
   const updatedDate = p.updatedAt
     ? new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
     : null;
 
+  // A plain div standing in for the outer <Link> this card used to be: nesting
+  // the "Open Designer" / "Estimate" <a> links inside an outer <a> is invalid
+  // HTML and makes browsers resolve a click to whichever anchor they prefer —
+  // here, always the outer card link, which silently broke those two buttons.
   return (
-    <Link
-      to={`/projects/${p._id}`}
-      className="card overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col"
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/projects/${p._id}`)}
+      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/projects/${p._id}`); }}
+      className="card overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col cursor-pointer"
     >
       {/* Status bar */}
       <div className={`h-1 w-full ${STATUS_BAR[p.status]}`} />
@@ -260,6 +268,6 @@ function ProjectCard({ project: p, onDelete }) {
           </button>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

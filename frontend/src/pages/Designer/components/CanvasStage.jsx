@@ -223,45 +223,93 @@ export default function CanvasStage({ stageRef, dimensions, measureMode, measure
             {/* listening={false}: these are backdrop shapes, not clickable objects — without
                 this, a click here reports itself as this Rect rather than the Stage, which
                 breaks "click empty space to deselect" and the surface-draw-start detection. */}
-            <Rect x={0} y={0} width={CANVAS_W} height={CANVAS_H} fill="#0f1a0f" listening={false} />
+            <Rect x={0} y={0} width={CANVAS_W} height={CANVAS_H} fill="#11181a" listening={false} />
+
+            {/* Soft drop shadow under the lawn, separate from the lawn Rect itself so the
+                shadow never gets clipped by the mowing-stripe overlay group below. */}
+            <Rect
+              x={CANVAS_PADDING} y={CANVAS_PADDING} width={lawnW} height={lawnH}
+              fill="#000" opacity={0.001}
+              shadowColor="#000" shadowBlur={24} shadowOffset={{ x: 0, y: 8 }} shadowOpacity={0.55}
+              cornerRadius={4} listening={false}
+            />
             <Rect
               x={CANVAS_PADDING} y={CANVAS_PADDING} width={lawnW} height={lawnH}
               fillLinearGradientStartPoint={{ x: 0, y: 0 }}
               fillLinearGradientEndPoint={{ x: lawnW, y: lawnH }}
-              fillLinearGradientColorStops={[0, '#3a6b2a', 0.5, '#4a7c38', 1, '#3a6b2a']}
-              cornerRadius={6} listening={false}
+              fillLinearGradientColorStops={[0, '#2f5d22', 0.5, '#3f7030', 1, '#2f5d22']}
+              cornerRadius={4} listening={false}
             />
+            {/* Mowed-lawn stripe pattern: alternating faint bands, one per metre row,
+                clipped to the lawn's exact bounds so it reads as a real mowed surface
+                instead of a flat colour fill. */}
+            <Group
+              clipFunc={(ctx) => ctx.rect(CANVAS_PADDING, CANVAS_PADDING, lawnW, lawnH)}
+              listening={false}
+            >
+              {Array.from({ length: Math.ceil(lawnH / PIXELS_PER_METER) + 1 }).map((_, i) => (
+                i % 2 === 0 && (
+                  <Rect
+                    key={`stripe${i}`}
+                    x={CANVAS_PADDING} y={CANVAS_PADDING + i * PIXELS_PER_METER}
+                    width={lawnW} height={PIXELS_PER_METER}
+                    fill="rgba(255,255,255,0.035)"
+                  />
+                )
+              ))}
+            </Group>
             <Rect
               x={CANVAS_PADDING} y={CANVAS_PADDING} width={lawnW} height={lawnH}
-              stroke="rgba(255,255,255,0.12)" strokeWidth={1.5} fill="transparent" cornerRadius={6} listening={false}
+              stroke="rgba(255,255,255,0.14)" strokeWidth={1.5} fill="transparent" cornerRadius={4} listening={false}
             />
 
             {grid && Array.from({ length: Math.ceil(lawnW / PIXELS_PER_METER) + 1 }).map((_, i) => (
               <Line key={`v${i}`}
                 points={[CANVAS_PADDING + i * PIXELS_PER_METER, CANVAS_PADDING, CANVAS_PADDING + i * PIXELS_PER_METER, CANVAS_PADDING + lawnH]}
-                stroke="rgba(0,0,0,0.18)" strokeWidth={1} listening={false} />
+                stroke={i % 5 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.1)'} strokeWidth={i % 5 === 0 ? 1 : 0.75} listening={false} />
             ))}
             {grid && Array.from({ length: Math.ceil(lawnH / PIXELS_PER_METER) + 1 }).map((_, i) => (
               <Line key={`h${i}`}
                 points={[CANVAS_PADDING, CANVAS_PADDING + i * PIXELS_PER_METER, CANVAS_PADDING + lawnW, CANVAS_PADDING + i * PIXELS_PER_METER]}
-                stroke="rgba(0,0,0,0.18)" strokeWidth={1} listening={false} />
+                stroke={i % 5 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.1)'} strokeWidth={i % 5 === 0 ? 1 : 0.75} listening={false} />
             ))}
 
-            {Array.from({ length: Math.ceil(lawnW / PIXELS_PER_METER) + 1 }).map((_, i) =>
-              i % 2 === 0 && i * PIXELS_PER_METER <= lawnW ? (
-                <Text key={`ml${i}`} text={`${i}m`} x={CANVAS_PADDING + i * PIXELS_PER_METER - 8} y={CANVAS_PADDING - 18}
-                  fontSize={9} fill="rgba(255,255,255,0.35)" listening={false} />
-              ) : null
-            )}
-            {Array.from({ length: Math.ceil(lawnH / PIXELS_PER_METER) + 1 }).map((_, i) =>
-              i % 2 === 0 && i * PIXELS_PER_METER <= lawnH ? (
-                <Text key={`mv${i}`} text={`${i}m`} x={CANVAS_PADDING - 26} y={CANVAS_PADDING + i * PIXELS_PER_METER - 5}
-                  fontSize={9} fill="rgba(255,255,255,0.35)" listening={false} />
-              ) : null
-            )}
+            {/* Figma-style ruler strips along the top and left edge of the whole canvas,
+                with tick marks every metre and labels every 5m — replaces the sparse
+                floating "Nm" labels that used to sit awkwardly on top of the lawn. */}
+            <Rect x={0} y={0} width={CANVAS_W} height={CANVAS_PADDING} fill="#17201c" listening={false} />
+            <Rect x={0} y={0} width={CANVAS_PADDING} height={CANVAS_H} fill="#17201c" listening={false} />
+            <Line points={[0, CANVAS_PADDING, CANVAS_W, CANVAS_PADDING]} stroke="rgba(255,255,255,0.08)" strokeWidth={1} listening={false} />
+            <Line points={[CANVAS_PADDING, 0, CANVAS_PADDING, CANVAS_H]} stroke="rgba(255,255,255,0.08)" strokeWidth={1} listening={false} />
+
+            {Array.from({ length: Math.ceil(lawnW / PIXELS_PER_METER) + 1 }).map((_, i) => {
+              const major = i % 5 === 0;
+              const x = CANVAS_PADDING + i * PIXELS_PER_METER;
+              return (
+                <Group key={`rt${i}`} listening={false}>
+                  <Line points={[x, CANVAS_PADDING - (major ? 10 : 5), x, CANVAS_PADDING]}
+                    stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
+                  {major && <Text text={`${i}`} x={x + 3} y={4} fontSize={9} fontStyle="600" fill="rgba(255,255,255,0.55)" />}
+                </Group>
+              );
+            })}
+            {Array.from({ length: Math.ceil(lawnH / PIXELS_PER_METER) + 1 }).map((_, i) => {
+              const major = i % 5 === 0;
+              const y = CANVAS_PADDING + i * PIXELS_PER_METER;
+              return (
+                <Group key={`rl${i}`} listening={false}>
+                  <Line points={[CANVAS_PADDING - (major ? 10 : 5), y, CANVAS_PADDING, y]}
+                    stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
+                  {major && <Text text={`${i}`} x={4} y={y + 3} fontSize={9} fontStyle="600" fill="rgba(255,255,255,0.55)" />}
+                </Group>
+              );
+            })}
+            <Rect x={0} y={0} width={CANVAS_PADDING} height={CANVAS_PADDING} fill="#1b2420" listening={false} />
+            <Text text="m" x={CANVAS_PADDING / 2 - 4} y={CANVAS_PADDING / 2 - 5} fontSize={9} fill="rgba(255,255,255,0.3)" listening={false} />
+
             <Text
               text={`${dimensions?.width || 10} × ${dimensions?.height || 10} m`}
-              x={CANVAS_PADDING + 8} y={CANVAS_PADDING + 8} fontSize={10} fill="rgba(255,255,255,0.25)" listening={false}
+              x={CANVAS_PADDING + 8} y={CANVAS_PADDING + 8} fontSize={10} fontStyle="600" fill="rgba(255,255,255,0.4)" listening={false}
             />
 
             {/* Surfaces drawn first so plants/objects always render on top */}

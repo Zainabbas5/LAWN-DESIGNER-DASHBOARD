@@ -251,7 +251,7 @@ export default function Estimator() {
                     <th className="text-left px-4 py-2.5">Item</th>
                     <th className="text-left px-2 py-2.5">Category</th>
                     <th className="text-center px-2 py-2.5 w-16">Qty</th>
-                    <th className="text-right px-2 py-2.5 w-20">Unit $</th>
+                    <th className="text-right px-2 py-2.5 w-20">Unit Rs</th>
                     <th className="text-right px-2 py-2.5 w-20">Total</th>
                     <th className="w-8 no-print"></th>
                   </tr>
