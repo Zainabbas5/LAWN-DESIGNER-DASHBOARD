@@ -1,4 +1,4 @@
-import { useRef, useState, memo } from 'react';
+import { useRef, useState, useMemo, memo } from 'react';
 import { Stage, Layer, Rect, Text, Group, Circle, Ellipse, Line } from 'react-konva';
 import { Ruler } from 'lucide-react';
 import useDesignStore from '../store/designStore';
@@ -6,6 +6,69 @@ import {
   metersToPx, pxToMeters, snapMeters, clampToLawn,
   CANVAS_PADDING, PIXELS_PER_METER, CANVAS_W, CANVAS_H,
 } from '../utils/geometry';
+
+/* A small seeded PRNG so the generated grass texture is reproducible (no
+   visible "jump" if this ever re-renders) instead of relying on Math.random. */
+function mulberry32(seed) {
+  let a = seed;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Procedurally paints a small tileable canvas with a real turf look — soft
+   colour variation plus thousands of individual grass-blade strokes — so the
+   lawn reads as an actual textured surface instead of a flat colour fill or
+   a mechanical row of stripes. Tiles seamlessly via Konva's fillPatternImage
+   (repeat), and is generated once and memoised, never re-drawn per render. */
+function createGrassTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const rand = mulberry32(20240613);
+
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#356526');
+  grad.addColorStop(0.5, '#3f7a30');
+  grad.addColorStop(1, '#336124');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Soft, irregular patches of lighter/darker green — natural unevenness,
+  // never visible as a grid since it tiles across many metres of lawn.
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 8 + rand() * 18;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const lighter = rand() > 0.5;
+    g.addColorStop(0, lighter ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  // Individual blades of grass, short strokes tilted slightly off-vertical.
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const len = 2 + rand() * 3.5;
+    const angle = Math.PI / 2 + (rand() - 0.5) * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y - Math.sin(angle) * len);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = rand() > 0.45 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)';
+    ctx.stroke();
+  }
+
+  return canvas;
+}
 
 const SURFACE_META = {
   bed: { name: 'Garden Bed', icon: '🟫', fill: '#6b4f2a', stroke: '#8b6b45' },
@@ -54,6 +117,7 @@ export default function CanvasStage({ stageRef, dimensions, measureMode, measure
   const dragStartRef = useRef(null);
   const [drawRect, setDrawRect] = useState(null); // { x1, y1, x2, y2 } in world px, while drawing a surface
   const { w: lawnW, h: lawnH } = lawnDisplaySize(dimensions);
+  const grassTexture = useMemo(() => createGrassTexture(), []);
 
   /* World (stage-local, unscaled) pointer position — matches item x/y space. */
   const relativePointer = (e) => e.target.getStage()?.getRelativePointerPosition();
@@ -233,16 +297,16 @@ export default function CanvasStage({ stageRef, dimensions, measureMode, measure
               shadowColor="#000" shadowBlur={24} shadowOffset={{ x: 0, y: 8 }} shadowOpacity={0.55}
               cornerRadius={4} listening={false}
             />
+            {/* Real turf texture (see createGrassTexture) instead of a flat colour fill —
+                this is what makes the lawn actually read as grass rather than a plain
+                green rectangle with lines drawn over it. */}
             <Rect
               x={CANVAS_PADDING} y={CANVAS_PADDING} width={lawnW} height={lawnH}
-              fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-              fillLinearGradientEndPoint={{ x: lawnW, y: lawnH }}
-              fillLinearGradientColorStops={[0, '#2f5d22', 0.5, '#3f7030', 1, '#2f5d22']}
+              fillPatternImage={grassTexture} fillPatternRepeat="repeat"
               cornerRadius={4} listening={false}
             />
-            {/* Mowed-lawn stripe pattern: alternating faint bands, one per metre row,
-                clipped to the lawn's exact bounds so it reads as a real mowed surface
-                instead of a flat colour fill. */}
+            {/* Very faint mowed-row shading on top of the texture — just enough to read
+                as "a lawn that's been mowed", not a mechanical striped pattern. */}
             <Group
               clipFunc={(ctx) => ctx.rect(CANVAS_PADDING, CANVAS_PADDING, lawnW, lawnH)}
               listening={false}
@@ -253,7 +317,7 @@ export default function CanvasStage({ stageRef, dimensions, measureMode, measure
                     key={`stripe${i}`}
                     x={CANVAS_PADDING} y={CANVAS_PADDING + i * PIXELS_PER_METER}
                     width={lawnW} height={PIXELS_PER_METER}
-                    fill="rgba(255,255,255,0.035)"
+                    fill="rgba(255,255,255,0.025)"
                   />
                 )
               ))}
@@ -456,37 +520,56 @@ const CanvasItem = memo(function CanvasItem({ item, isSelected, isMultiSelected,
       case 'tree':
         return (<>
           <Circle radius={r + 3} fill="rgba(0,0,0,0.3)" x={3} y={5} />
-          <Circle radius={r} fill="#2D5A1E" />
-          <Circle radius={r * 0.58} fill="#3d7a28" x={-r * 0.15} y={-r * 0.15} />
-          <Circle radius={r * 0.22} fill="rgba(255,255,255,0.18)" x={-r * 0.35} y={-r * 0.38} />
+          {/* Soft fuzzy fringe behind the canopy so the silhouette reads as
+              foliage, not a hard-edged circle. */}
+          <Circle radius={r * 1.12} fillRadialGradientStartPoint={{ x: 0, y: 0 }} fillRadialGradientStartRadius={r * 0.6}
+            fillRadialGradientEndPoint={{ x: 0, y: 0 }} fillRadialGradientEndRadius={r * 1.12}
+            fillRadialGradientColorStops={[0, 'rgba(45,90,30,0.9)', 1, 'rgba(45,90,30,0)']} />
+          <Circle radius={r}
+            fillRadialGradientStartPoint={{ x: -r * 0.3, y: -r * 0.35 }} fillRadialGradientStartRadius={0}
+            fillRadialGradientEndPoint={{ x: -r * 0.3, y: -r * 0.35 }} fillRadialGradientEndRadius={r * 1.5}
+            fillRadialGradientColorStops={[0, '#5a9c3e', 0.45, '#2D5A1E', 1, '#1f4015']} />
+          <Circle radius={r * 0.22} fill="rgba(255,255,255,0.22)" x={-r * 0.35} y={-r * 0.38} />
         </>);
       case 'palm':
         return (<>
           <Circle radius={r + 2} fill="rgba(0,0,0,0.25)" x={3} y={4} />
-          <Circle radius={r} fill="#1A6B2F" />
-          <Circle radius={r * 0.5} fill="#27AE60" x={-r * 0.12} y={-r * 0.12} />
-          <Circle radius={r * 0.18} fill="rgba(255,255,255,0.15)" x={-r * 0.3} y={-r * 0.32} />
+          <Circle radius={r}
+            fillRadialGradientStartPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientStartRadius={0}
+            fillRadialGradientEndPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientEndRadius={r * 1.4}
+            fillRadialGradientColorStops={[0, '#3dae55', 0.5, '#1A6B2F', 1, '#124a20']} />
+          <Circle radius={r * 0.18} fill="rgba(255,255,255,0.18)" x={-r * 0.3} y={-r * 0.32} />
           <Circle radius={r * 0.15} fill="#8B4513" />
         </>);
       case 'shrub':
         return (<>
           <Circle radius={r + 2} fill="rgba(0,0,0,0.2)" x={2} y={3} />
-          <Circle radius={r} fill="#3B8C34" />
-          <Circle radius={r * 0.5} fill="#5DBB4A" x={-r * 0.1} y={-r * 0.1} />
+          <Circle radius={r * 1.1} fillRadialGradientStartPoint={{ x: 0, y: 0 }} fillRadialGradientStartRadius={r * 0.6}
+            fillRadialGradientEndPoint={{ x: 0, y: 0 }} fillRadialGradientEndRadius={r * 1.1}
+            fillRadialGradientColorStops={[0, 'rgba(59,140,52,0.85)', 1, 'rgba(59,140,52,0)']} />
+          <Circle radius={r}
+            fillRadialGradientStartPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientStartRadius={0}
+            fillRadialGradientEndPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientEndRadius={r * 1.3}
+            fillRadialGradientColorStops={[0, '#7bc95f', 0.5, '#3B8C34', 1, '#275f22']} />
         </>);
       case 'rose':
         return (<>
           <Circle radius={r + 2} fill="rgba(0,0,0,0.2)" x={2} y={3} />
-          <Circle radius={r} fill="#8B1A1A" />
-          <Circle radius={r * 0.55} fill="#C0392B" />
-          <Circle radius={r * 0.25} fill="#E57373" x={-r * 0.1} y={-r * 0.1} />
+          <Circle radius={r}
+            fillRadialGradientStartPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientStartRadius={0}
+            fillRadialGradientEndPoint={{ x: -r * 0.25, y: -r * 0.3 }} fillRadialGradientEndRadius={r * 1.4}
+            fillRadialGradientColorStops={[0, '#E57373', 0.45, '#C0392B', 1, '#6e1a1a']} />
         </>);
       case 'flower':
         return (<>
           <Circle radius={r + 1} fill="rgba(0,0,0,0.15)" x={1} y={2} />
           {[-1, 0, 1].flatMap((di) => [-1, 0, 1].map((dj) =>
             Math.abs(di) + Math.abs(dj) === 1 ? (
-              <Circle key={`p${di}${dj}`} radius={r * 0.55} fill="#E91E8C" x={di * r * 0.6} y={dj * r * 0.6} />
+              <Circle key={`p${di}${dj}`} radius={r * 0.55}
+                fillRadialGradientStartPoint={{ x: 0, y: 0 }} fillRadialGradientStartRadius={0}
+                fillRadialGradientEndPoint={{ x: 0, y: 0 }} fillRadialGradientEndRadius={r * 0.55}
+                fillRadialGradientColorStops={[0, '#F06CA8', 1, '#C2185B']}
+                x={di * r * 0.6} y={dj * r * 0.6} />
             ) : null
           ))}
           <Circle radius={r * 0.42} fill="#FDD835" />
