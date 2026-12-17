@@ -1,0 +1,1267 @@
+﻿\chapter{Software Requirements Specifications}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+
+This chapter presents the complete software requirements specification for
+the Lawn Designer Dashboard: the functional and non-functional requirements
+derived from the implemented system, a use case diagram and twelve use case
+descriptions, system sequence diagrams, a domain model, and an
+entity-relationship diagram --- together forming the requirements baseline
+against which the implemented system can be evaluated.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Functional Requirements}
+
+The following requirements are derived directly from the implemented backend
+controllers, routes, and frontend pages described in Phase~1.
+
+\subsection{User Authentication and Account Management}
+
+\begin{itemize}
+  \item The system shall allow a new user to register by submitting their name,
+  email address, password, location, and climate zone.
+  \item The system shall validate the registration input: name must be 2--50
+  characters, the email must be a valid address, and the password must be at
+  least 8 characters.
+  \item The system shall reject registration if the email address is already
+  associated with an existing account.
+  \item The system shall enforce a limit on how many times someone can try to
+  register from the same device.
+  \item The system shall hash every password with a strong hashing method
+  before it is saved to the database.
+  \item The system shall allow a registered user to log in with their email and
+  password.
+  \item The system shall enforce a login rate limit of 10 attempts per 15
+  minutes per IP address.
+  \item On successful registration or login, the system shall return a signed
+  JWT and the user object (without the password field).
+  \item The system shall provide an authentication middleware that verifies
+  the JWT on every protected route and attaches the authenticated user to the
+  request.
+  \item The system shall allow a logged-in user to delete their account
+  permanently.
+\end{itemize}
+
+\subsection{Dashboard and Statistics}
+
+\begin{itemize}
+  \item The system shall provide a dashboard overview that shows
+  the user's total project count, total estimated spend, a status breakdown
+  (planning, in-progress, completed), and the three most recently updated
+  projects.
+  \item The three aggregations (count, status group, cost sum) shall be
+  executed in parallel to minimise response time.
+  \item The dashboard shall display three stat cards: total project count,
+  total estimated spend, and status breakdown.
+  \item The dashboard shall list the three most recently updated projects with
+  quick-action navigation links.
+\end{itemize}
+
+\subsection{Project Management}
+
+\begin{itemize}
+  \item The system shall allow a logged-in user to create a new project with a
+  name, description, location, dimensions (width and height in metres), and
+  initial status.
+  \item Project name must be 2--100 characters; dimensions must be between
+  1 and 500~metres.
+  \item The system shall list all projects belonging to the authenticated user,
+  sorted by most recently updated.
+  \item The project list shall support optional pagination when the project
+  list grows large (maximum 100 per page).
+  \item The system shall allow a user to update any field of their own project.
+  \item The system shall allow a user to delete their own project.
+  \item The system shall allow a user to duplicate a project:\ the copy
+  inherits the name (prefixed with ``Copy of''), description, location,
+  dimensions, and canvas layout, but the total cost is reset to~0 and the
+  plant list is cleared.
+  \item Every project query shall be scoped to the authenticated user's ID so
+  that no user can access another user's projects.
+\end{itemize}
+
+\subsection{Lawn Designer Canvas (2D)}
+
+\begin{itemize}
+  \item The designer page shall render a scaled grid representing the project's
+  lawn area using react-konva.
+  \item A side panel shall list available element types grouped by category:
+  trees, shrubs, flowers, grass, rose, palm, pathways, ponds, benches,
+  fountains, fences, lights, sheds, patios, compost, gazebos, pools,
+  pergolas, birdbaths, firepits, and veggie patches (21 types total).
+  \item Users shall be able to drag elements from the side panel onto the
+  canvas and reposition them.
+  \item The canvas state shall be serialised as a JSON object and stored in
+  the project's canvas layout field.
+  \item Saving the design shall save the canvas layout, a canvas thumbnail
+  string, the plant list, and the total cost.
+\end{itemize}
+
+\subsection{3D Preview}
+
+\begin{itemize}
+  \item The designer page shall include a toggle button that switches the
+  view from the 2D canvas to a 3D preview of the same layout.
+  \item Each element placed on the canvas shall appear as a coloured
+  three-dimensional object on a flat ground surface.
+  \item The 3D view shall allow the user to rotate, pan, and zoom using the
+  mouse.
+  \item Switching back to the 2D canvas shall restore all previously placed
+  elements without any loss.
+\end{itemize}
+
+\subsection{AI Design Generation}
+
+\begin{itemize}
+  \item The system shall provide an AI-powered design generator that creates
+  a complete lawn layout based on the user's garden style, budget, and
+  project dimensions.
+  \item The generator shall produce a set of landscape elements with
+  realistic positions that fit within the project's real-world size.
+  \item Each generated element shall be placed automatically on the canvas
+  so the user can see and edit the result immediately.
+  \item The system shall limit each user to a maximum of 10 AI design
+  requests per hour.
+  \item If the AI service is unavailable or produces an invalid response,
+  the system shall display a clear error message.
+\end{itemize}
+
+\subsection{Plant Catalog}
+
+\begin{itemize}
+  \item The plant database shall contain exactly 35 plants across seven
+  categories: tree, shrub, flower, grass, groundcover, climber, and
+  water-plant.
+  \item The plant catalog shall support filtering by category, sun
+  requirement, water needs, climate zone, size, and a text search on plant
+  name.
+  \item Results shall be returned sorted by name in ascending alphabetical
+  order.
+  \item Each plant record shall include name, scientific name, category, sun
+  requirement, water needs, suitable climate zones, size, cost per unit,
+  maintenance level, tags, a canvas icon emoji, and a hex colour.
+  \item The system shall show the full record for a single
+  plant.
+\end{itemize}
+
+\subsection{Climate-Based Plant Recommendations}
+
+\begin{itemize}
+  \item The system shall read the authenticated user's
+  climate zone from their profile and return only the plants whose climate
+  zones list includes that zone.
+  \item Results shall be sorted by cost per unit ascending and limited to
+  12 plants.
+  \item If an optional budget query parameter is provided, the system shall
+  further filter results to plants where cost per unit is no greater than
+  the budget divided by~12.
+  \item If no plants match the user's climate zone, the system shall fall back
+  and return the cheapest available plants overall.
+\end{itemize}
+
+\subsection{AI Plant Advice}
+
+\begin{itemize}
+  \item The system shall provide an AI plant advice feature that accepts a
+  plant name, climate zone, soil type, and sun availability.
+  \item The same usage limit that applies to AI design generation shall also
+  apply here (10 requests per hour).
+  \item The system shall call Groq and parse the response as a JSON object
+  containing care instructions, watering schedule, common problems (array),
+  and companion plants (array).
+  \item The system shall retry once with a correction prompt if the initial
+  response is not valid JSON.
+\end{itemize}
+
+\subsection{Plant-Care AI Chat}
+
+\begin{itemize}
+  \item The system shall provide an AI chat assistant that accepts a message
+  string and an optional history array of prior conversation turns.
+  \item The system shall include the last 10 turns of conversation history
+  (filtered to user and assistant roles) in the Groq request to provide
+  conversational context.
+  \item The Groq model shall be instructed to give concise, practical answers
+  (2--4~sentences) and politely decline questions unrelated to plants or
+  gardens.
+  \item The same usage limit shall apply (10 requests per
+  hour).
+  \item The system shall return a single reply to the user.
+\end{itemize}
+
+\subsection{Cost Estimator}
+
+\begin{itemize}
+  \item The system shall allow a user to save an estimate for a project via
+  the estimates feature with a list of items and optional notes.
+  \item Each line item shall contain an item name, category, quantity, unit
+  cost, and total cost.
+  \item The backend shall recalculate the subtotal from the submitted line
+  items (to prevent client-side tampering).
+  \item The backend shall compute the labour cost as exactly 20\% of the
+  subtotal, rounded to two decimal places.
+  \item The grand total shall equal subtotal plus labour cost, rounded to two
+  decimal places.
+  \item The system shall save the estimate, ensuring there is exactly one
+  estimate per project.
+  \item After saving the estimate, the system shall update the project's total
+  cost field to match the new grand total.
+  \item The system shall allow the user to view their saved estimate (or
+  null if none exists yet).
+\end{itemize}
+
+\subsection{Maintenance Scheduler}
+
+\begin{itemize}
+  \item The system shall allow a user to create a maintenance task linked to a
+  project, with a title, category, frequency, next due date, priority, and
+  optional notes.
+  \item Task category must be one of: watering, mowing, fertilizing, pruning,
+  pest-control, or other.
+  \item Task frequency must be one of: daily, weekly, fortnightly, monthly,
+  seasonal, or one-time.
+  \item When a recurring task is marked complete, the backend shall advance
+  the next due date by the corresponding number of days (daily:~+1,
+  weekly:~+7, fortnightly:~+14, monthly:~+30, seasonal:~+90).
+  \item When a one-time task is marked complete, the backend shall mark the
+  task as completed and leave the next due date unchanged.
+  \item The upcoming tasks view shall show all incomplete tasks due
+  within the next seven days (including overdue tasks), sorted by next due
+  date ascending.
+  \item The system shall support filtering the task list by project identifier
+  via query parameter.
+  \item The system shall allow updating and deleting individual tasks.
+\end{itemize}
+
+\subsection{Profile Management}
+
+\begin{itemize}
+  \item A logged-in user shall be able to retrieve their profile (password
+  field excluded from response).
+  \item A user shall be able to update their name, location, climate zone
+  (tropical, arid, temperate, continental, or polar), and design style
+  (cottage, modern, tropical, or minimal) through the profile settings page.
+  \item A user shall be able to change their password by supplying the current
+  password and a new password (minimum 8 characters) through the
+  change password page.
+  \item If the current password is wrong, the system shall show an error
+  message.
+  \item A user shall be able to permanently delete their account.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Non-Functional Requirements}
+
+\subsection{Reliability}
+
+\begin{itemize}
+  \item A global error handler shall catch unhandled exceptions in any
+  controller and return a consistent JSON error response instead of
+  crashing the server.
+  \item If the AI service returns malformed JSON, the system shall retry
+  once with a correction prompt before reporting a failure, rather than
+  leaving the request in an inconsistent state.
+  \item If no plants match a user's climate zone, the recommendations
+  feature shall fall back to the cheapest available plants rather than
+  returning an empty result.
+  \item Every write operation (project, estimate, or maintenance task)
+  shall complete as a single Mongoose operation, so a failed request does
+  not leave a document partially updated.
+\end{itemize}
+
+\subsection{Availability}
+
+\begin{itemize}
+  \item The system runs as a single Node.js process connected to a single
+  MongoDB instance; no clustering or automatic failover is implemented, so
+  availability is bounded by the uptime of that process and database.
+  \item The frontend is a static single-page application, so once loaded it
+  continues to function for already-fetched data even during brief backend
+  interruptions.
+  \item The AI design and chat features degrade gracefully: if the Groq API
+  key is missing or the service is unreachable, the rest of the application
+  (project management, plant catalog, cost estimator, maintenance
+  scheduler) remains fully available.
+\end{itemize}
+
+\subsection{Performance}
+
+\begin{itemize}
+  \item Dashboard statistics shall be retrieved using three parallel MongoDB
+  aggregations, reducing round-trip time to that of the slowest single
+  aggregation.
+  \item The project list shall support pagination to handle large numbers of
+  projects, preventing large result sets from degrading response time.
+  \item The Express server shall accept JSON request bodies up to 5~MB to
+  accommodate canvas thumbnail payloads without rejection.
+  \item MongoDB compound indexes on the maintenance task collection (user
+  with next due date, and user with project) shall be maintained to keep
+  per-user task queries fast as the dataset grows.
+\end{itemize}
+
+\subsection{Security}
+
+\begin{itemize}
+  \item All user passwords shall be hashed with bcryptjs at salt factor~12
+  before storage; plaintext passwords shall never be persisted.
+  \item JWT tokens shall be signed with a secret key read from a server-side
+  environment variable; the secret must not be hard-coded in source files.
+  \item Every project, estimate, and maintenance task query shall be scoped to
+  the authenticated user's ID to prevent horizontal access by other users.
+  \item The security headers middleware shall be applied globally to set
+  security-relevant HTTP response headers (Content-Security-Policy, HSTS,
+  X-Frame-Options, etc.).
+  \item The input validator shall validate and sanitise all input on the
+  authentication and project creation routes before the data reaches any
+  controller.
+  \item Rate limiting on auth routes (login: 10/15~min; register: 5/hr) and
+  AI routes (10/hr per user) shall prevent brute-force and API-abuse attacks.
+\end{itemize}
+
+\subsection{Maintainability}
+
+\begin{itemize}
+  \item The backend shall follow the MVC pattern (routes $\rightarrow$
+  controllers $\rightarrow$ models), keeping route definitions, business
+  logic, and data access in separate, independently editable layers.
+  \item Each of the five data models shall be defined through a single
+  Mongoose schema, so field types, defaults, and validation rules exist in
+  one place per model.
+  \item The six backend route groups (authentication, projects, plants,
+  estimates, AI, maintenance) shall each live in their own route and
+  controller file, so a change to one feature does not require editing
+  unrelated files.
+  \item Frontend state shall be centralised in two Zustand stores rather
+  than scattered across components, making state changes easier to trace
+  and modify.
+\end{itemize}
+
+\subsection{Compatibility}
+
+\begin{itemize}
+  \item The backend shall require Node.js~18 or later.
+  \item The frontend shall be built with Vite and shall target all modern
+  browsers (Chrome, Firefox, Edge) without requiring browser plugins.
+  \item The backend CORS policy shall be configured to accept requests from
+  the local development server origin.
+  \item The system shall work with either a local MongoDB instance or a remote
+  MongoDB Atlas cluster, controlled entirely via the database connection URI
+  environment variable.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Database Requirements}
+
+The system requires a MongoDB document database, accessed through
+Mongoose schemas that enforce field types, default values, and enum
+constraints before any document is written.  Five collections are
+required:
+
+\begin{itemize}
+  \item \textbf{Users} --- one document per registered account, storing
+  credentials, location, climate zone, and design style.
+  \item \textbf{Projects} --- one document per lawn project, storing
+  dimensions, status, canvas layout, thumbnail, total cost, and a
+  reference to the linked plants.
+  \item \textbf{Plants} --- a fixed, seeded catalog of 35 entries across
+  seven categories, each with climate, sun, and water attributes.
+  \item \textbf{Estimates} --- at most one document per project, storing
+  line items, subtotal, labour cost, and grand total.
+  \item \textbf{MaintenanceTasks} --- one document per scheduled task,
+  storing frequency, next due date, and completion status.
+\end{itemize}
+
+Every Project, Estimate, and MaintenanceTask document references its
+owning User by ObjectId, and all queries are scoped to the authenticated
+user's ID.  Compound indexes on the MaintenanceTask collection (user with
+next due date, and user with project) keep per-user task queries fast as
+the dataset grows.  The connection URI is supplied through a server-side
+environment variable, so the same schema definitions work against either
+a local MongoDB instance or a remote MongoDB Atlas cluster.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Use Case Diagram}
+
+The use case diagram in Figure~\ref{fig:usecase} shows all 21 use cases
+available to the single User actor, with dependency relationships marked
+using \textit{include} and \textit{extend} stereotypes where appropriate.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch2_usecase}
+  \caption{\textit{Figure 2.1 Use Case Diagram}}
+  \label{fig:usecase}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Use Case Descriptions}
+
+The twelve tables below describe the most significant use cases in detail.
+
+%%── UC1 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC1: Register}
+\label{tab:uc1}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC1 --- Register}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC1 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Register \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & The user does not have an existing account; the user
+is not logged in. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & The user account is created; a JWT
+token is returned; the frontend stores the token and navigates to the
+dashboard. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the registration page. \newline
+2.~User enters name, email, password, location, and climate zone. \newline
+3.~System validates input (name 2--50 chars, valid email, password min~8
+chars). \newline
+4.~System checks the email is not already registered. \newline
+5.~System hashes the password with a strong hashing method and saves the new
+user. \newline
+6.~System returns a signed JWT and the user object. \newline
+7.~Frontend stores the token in browser storage and redirects to the
+dashboard. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Email already registered $\rightarrow$ the system shows an error message.
+\newline
+A2:~Validation failure $\rightarrow$ a validation error message is displayed.
+\newline
+A3:~More than 5 attempts in one hour $\rightarrow$ a rate limit message is
+displayed. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Once per user. \\
+\hline
+\end{longtable}
+
+%%── UC2 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC2: Login}
+\label{tab:uc2}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC2 --- Login}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC2 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Login \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & The user has a registered account; the user is not
+currently logged in. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & The user is logged in; authentication
+state populated; user redirected to dashboard. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the login page. \newline
+2.~User enters email and password. \newline
+3.~System validates input format. \newline
+4.~System finds the user by email and verifies the password. \newline
+5.~System returns a signed JWT and the user object. \newline
+6.~Frontend stores the token and navigates to the dashboard. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Email not found or password wrong $\rightarrow$ an error message is
+displayed and access is denied (no hint whether email or password is
+wrong). \newline
+A2:~More than 10 attempts in 15~minutes $\rightarrow$ a rate limit message is
+displayed. \newline
+A3:~User already logged in $\rightarrow$ the protected route redirects to
+dashboard immediately. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Once per session. \\
+\hline
+\end{longtable}
+
+%%── UC3 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC3: Create Project}
+\label{tab:uc3}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC3 --- Create Project}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC3 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Create Project \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & The user is logged in. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & A new Project document is created in MongoDB, linked
+to the user's account, with status planning. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User clicks ``New Project'' on the Projects page. \newline
+2.~User enters project name, description, location, and dimensions (width and
+height in metres). \newline
+3.~System validates name (2--100 chars) and dimensions (1--500\,m). \newline
+4.~System creates the project linked to the authenticated user's ID. \newline
+5.~System returns the created project and the action is completed
+successfully. \newline
+6.~Frontend navigates to the new project's detail page. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Name too short or dimensions out of range $\rightarrow$ a validation
+error message is displayed. \newline
+A2:~A system error occurs $\rightarrow$ an error message is shown. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple times per user. \\
+\hline
+\end{longtable}
+
+%%── UC4 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC4: Open Designer and Save Design}
+\label{tab:uc4}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC4 --- Open Designer and Save Design}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC4 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Open Designer and Save Design \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & The user is logged in; a project exists. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & The project's canvas layout, thumbnail, plant list,
+and total cost are updated in MongoDB. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User opens a project and navigates to the Designer page. \newline
+2.~System loads the existing canvas layout onto the react-konva canvas. \newline
+3.~User drags elements from the side panel and repositions them on the canvas. \newline
+4.~User clicks Save. \newline
+5.~The system saves the design with the serialised canvas layout,
+a canvas thumbnail, plant list, and total cost. \newline
+6.~System updates the project document and returns the updated object. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Project not found or owned by another user $\rightarrow$ an error message
+is shown. \newline
+A2:~Thumbnail payload exceeds 5\,MB $\rightarrow$ request body rejected. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple times per session. \\
+\hline
+\end{longtable}
+
+%%── UC5 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC5: Generate AI Design}
+\label{tab:uc5}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC5 --- Generate AI Design}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC5 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Generate AI Design \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; a project exists; a Groq API key
+is configured. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & Canvas is populated with AI-generated elements; the
+layout reflects the project dimensions and user's climate zone. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User opens the AI Design modal from the Designer page. \newline
+2.~User selects a garden style and enters a budget. \newline
+3.~System verifies the Groq API key and checks the per-user rate limit
+(10\,req/hr). \newline
+4.~System sends a structured prompt to Groq with project dimensions, user
+climate zone, style, and budget. \newline
+5.~System strips any markdown code fences and parses the JSON response. \newline
+6.~If parsing fails, system retries once with a correction prompt. \newline
+7.~Elements are mapped to canvas pixel coordinates and returned to the
+frontend, which populates the canvas. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Rate limit reached $\rightarrow$ a rate limit message is displayed with
+retry-after minutes. \newline
+A2:~The AI service fails to respond correctly $\rightarrow$ an error message
+is shown. \newline
+A3:~The AI service is not set up $\rightarrow$ an error message. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Up to 10 times per hour per user. \\
+\hline
+\end{longtable}
+
+%%── UC6 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC6: Browse and Filter Plants}
+\label{tab:uc6}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC6 --- Browse and Filter Plants}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC6 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Browse and Filter Plants \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; the plant catalog is seeded with
+35 plants. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & A filtered (or unfiltered) list of plants is
+displayed on the Plants page. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the Plants page. \newline
+2.~The system retrieves all plants; the 35 plants are
+returned sorted alphabetically. \newline
+3.~User selects filter values (category, sun requirement, water needs, climate
+zone, size, or text search). \newline
+4.~System re-queries MongoDB with the selected filters and returns the matching
+subset. \newline
+5.~Frontend updates the plant card grid with the results. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~No plants match the chosen filters $\rightarrow$ empty array returned;
+UI shows a ``no results'' message. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple times per session. \\
+\hline
+\end{longtable}
+
+%%── UC7 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC7: Get Climate Recommendations}
+\label{tab:uc7}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC7 --- Get Climate Recommendations}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC7 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Get Climate Recommendations \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; user has a climate zone set in
+their profile. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & Up to 12 climate-appropriate plants are displayed as
+a curated list. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User opens the Plants page. \newline
+2.~System reads the user's climate zone from their profile. \newline
+3.~The system finds plants suited to the user's climate zone, filtering the
+plant collection to those whose climate zones list includes the user's
+zone. \newline
+4.~Results are sorted by cost per unit ascending and limited to 12. \newline
+5.~Plants are displayed as a recommendations panel. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~No plants match the user's zone $\rightarrow$ system falls back and
+returns the 12 cheapest plants overall. \newline
+A2:~Optional budget parameter supplied $\rightarrow$ cost per unit filter
+applied. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & On each Plants page load. \\
+\hline
+\end{longtable}
+
+%%── UC8 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC8: Save Cost Estimate}
+\label{tab:uc8}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC8 --- Save Cost Estimate}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC8 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Save Cost Estimate \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; a project exists. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & The estimate is saved with the correct
+subtotal, 20\% labour cost, and grand total; the project's total cost field
+is updated. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the Estimator page for a project. \newline
+2.~User adds line items (item name, category, quantity, unit cost). \newline
+3.~User clicks Save. \newline
+4.~The user submits the line items. \newline
+5.~Backend recalculates subtotal from submitted line items; computes labour
+cost as 20\% of subtotal and grand total as subtotal plus labour, both
+rounded to 2 d.p. \newline
+6.~The estimate is saved for this project. \newline
+7.~System updates the project's total cost field. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Project not found $\rightarrow$ an error message is shown. \newline
+A2:~Empty line items array $\rightarrow$ subtotal, labour, and total all
+saved as~0. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple edits per project. \\
+\hline
+\end{longtable}
+
+%%── UC9 ──────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC9: Create Maintenance Task}
+\label{tab:uc9}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC9 --- Create Maintenance Task}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC9 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Create Maintenance Task \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; a project exists. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & A MaintenanceTask document is created in MongoDB,
+linked to the user and the chosen project. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the Maintenance page. \newline
+2.~User fills in task title, category, frequency, next due date, priority,
+and optional notes. \newline
+3.~System validates that title, project, and next due date are present. \newline
+4.~System creates the task linked to the authenticated user and the specified
+project reference. \newline
+5.~System returns the created task with the project name populated; the
+action is completed successfully. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Title missing $\rightarrow$ a validation error message is displayed. \newline
+A2:~Project missing $\rightarrow$ a validation error message is displayed. \newline
+A3:~Next due date missing $\rightarrow$ a validation error message is
+displayed. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple per project. \\
+\hline
+\end{longtable}
+
+%%── UC10 ─────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC10: Mark Task Complete}
+\label{tab:uc10}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC10 --- Mark Task Complete}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC10 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Mark Task Complete \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; the task exists and belongs to
+the user. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & For recurring tasks: last completed date set to now
+and next due date advanced. For one-time tasks: task marked as completed. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User clicks the complete button on a task. \newline
+2.~The system processes the completion request. \newline
+3.~System loads the task and reads its frequency. \newline
+4a.~Recurring task: sets last completed date to now and advances next due
+date by the frequency days
+(daily:~+1, weekly:~+7, fortnightly:~+14, monthly:~+30, seasonal:~+90);
+task remains active. \newline
+4b.~One-time task: sets last completed date to now and marks the task as
+completed. \newline
+5.~Updated task returned with project name populated. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~Task not found or belongs to another user $\rightarrow$ an error message
+is shown. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & Multiple per task lifecycle. \\
+\hline
+\end{longtable}
+
+%%── UC11 ─────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC11: View Upcoming Tasks}
+\label{tab:uc11}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC11 --- View Upcoming Tasks}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC11 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & View Upcoming Tasks \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & User is logged in; maintenance tasks exist. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & A list of incomplete tasks due within the next seven
+days (including overdue) is displayed, sorted by next due date. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User navigates to the Maintenance page or the dashboard. \newline
+2.~The system retrieves the upcoming tasks. \newline
+3.~System queries for incomplete tasks belonging to the user whose next due
+date falls within the next seven days. \newline
+4.~Results sorted by next due date ascending, project name populated. \newline
+5.~Task list displayed to the user. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} &
+A1:~No upcoming tasks $\rightarrow$ empty array returned; UI shows a
+``no upcoming tasks'' message. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & On each Maintenance page and Dashboard load. \\
+\hline
+\end{longtable}
+
+%%── UC12 ─────────────────────────────────────────────────────────────────────
+\begin{longtable}{|L{3.5cm}|L{11.3cm}|}
+\caption{Use Case UC12: Logout}
+\label{tab:uc12}\\
+\hline
+\multicolumn{2}{|l|}{\textbf{UC12 --- Logout}} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+\textbf{ID} & UC12 \\
+\hline
+\rowcolor{tblalt}
+\textbf{Name} & Logout \\
+\hline
+\rowcolor{tblalt}
+\textbf{Primary Actor} & User \\
+\hline
+\rowcolor{tblalt}
+\textbf{Pre-Condition} & The user is logged in. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Post Condition} & JWT token removed from browser storage; authentication
+state cleared; user redirected to the login page. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Main Success Scenario} &
+1.~User clicks the Logout button in the navigation menu. \newline
+2.~Frontend removes the JWT token from browser storage and clears the
+authentication state. \newline
+3.~Frontend navigates to the login page. \newline
+4.~The protected route component now blocks access to all authenticated pages. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Alternative Flows} & None --- logout is handled entirely on the
+client side with no server request. \\
+\hline
+\rowcolor{tblalt}
+\textbf{Frequency} & End of each session. \\
+\hline
+\end{longtable}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{System Sequence Diagrams}
+
+System Sequence Diagrams (SSDs) show the interaction between the User actor
+and the system as a black box for each key use case, using only two
+lifelines --- the actor and a single System participant --- to keep the
+focus on external behaviour rather than internal implementation.
+
+\subsection{Register}
+
+The user submits their registration details in one call and receives a
+token and user object in return; the system validates the input, hashes
+the password, and creates the account before responding.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_register}
+  \caption{\textit{Figure 2.2 System Sequence Diagram: Register}}
+  \label{fig:ssd_register}
+\end{figure}
+
+\subsection{Login}
+
+The user provides their credentials; if valid, the system authenticates
+and returns a token, granting access.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_login}
+  \caption{\textit{Figure 2.3 System Sequence Diagram: Login}}
+  \label{fig:ssd_login}
+\end{figure}
+
+\subsection{Create Project}
+
+The user submits the new project's metadata; the system validates it and
+returns the created project with a system-assigned identifier.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_createproject}
+  \caption{\textit{Figure 2.4 System Sequence Diagram: Create Project}}
+  \label{fig:ssd_createproject}
+\end{figure}
+
+\subsection{Save Canvas Design}
+
+After arranging elements on the canvas, the user triggers a single call
+that persists the entire design state --- layout, thumbnail, plant list,
+and cost --- in one atomic update.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_savedesign}
+  \caption{\textit{Figure 2.5 System Sequence Diagram: Save Canvas Design}}
+  \label{fig:ssd_savedesign}
+\end{figure}
+
+\subsection{Generate AI Design}
+
+The user specifies a style and budget; the system calls Groq, parses the
+response, and returns positioned canvas elements that the frontend places
+immediately.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_aidesign}
+  \caption{\textit{Figure 2.6 System Sequence Diagram: Generate AI Design}}
+  \label{fig:ssd_aidesign}
+\end{figure}
+
+\subsection{Browse Plants}
+
+The user can supply any combination of filter parameters or none at all; the
+system returns the matching subset of the 35-plant catalog sorted
+alphabetically.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_browseplants}
+  \caption{\textit{Figure 2.7 System Sequence Diagram: Browse Plants}}
+  \label{fig:ssd_browseplants}
+\end{figure}
+
+\subsection{Get Climate Recommendations}
+
+The user opens the recommendations panel; the system reads their climate
+zone from their profile and returns up to 12 suitable plants with no
+further input needed.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_recommendations}
+  \caption{\textit{Figure 2.8 System Sequence Diagram: Get Climate Recommendations}}
+  \label{fig:ssd_recommendations}
+\end{figure}
+
+\subsection{Save Cost Estimate}
+
+The user submits line items; the system recalculates the subtotal, appends the
+20\% labour charge, saves the estimate, and simultaneously
+updates the project's total cost.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_estimate}
+  \caption{\textit{Figure 2.9 System Sequence Diagram: Save Cost Estimate}}
+  \label{fig:ssd_estimate}
+\end{figure}
+
+\subsection{Create Maintenance Task}
+
+The user submits a task with all required fields; the system validates them and
+creates the task linked to both the user and the chosen project.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_createtask}
+  \caption{\textit{Figure 2.10 System Sequence Diagram: Create Maintenance Task}}
+  \label{fig:ssd_createtask}
+\end{figure}
+
+\subsection{Mark Task Complete}
+
+The user marks a task done; the system inspects the frequency and either
+advances the next due date (recurring) or flags the task as permanently
+completed (one-time).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_completetask}
+  \caption{\textit{Figure 2.11 System Sequence Diagram: Mark Task Complete}}
+  \label{fig:ssd_completetask}
+\end{figure}
+
+\subsection{Logout}
+
+Logout is a client-only operation; the user clicks Logout and the frontend
+clears the token from browser storage and the application state.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{diagrams/out/ch2_ssd_logout}
+  \caption{\textit{Figure 2.12 System Sequence Diagram: Logout}}
+  \label{fig:ssd_logout}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Domain Model}
+
+The domain model in Figure~\ref{fig:domain} shows the five core concepts of
+the Lawn Designer Dashboard and the real-world relationships between them.
+Unlike a class diagram, it omits operations and focuses solely on the
+entities, their key attributes, and how they connect.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch2_domain_model}
+  \caption{\textit{Figure 2.13 Domain Model}}
+  \label{fig:domain}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Entity-Relationship Model}
+
+The entity-relationship diagram in Figure~\ref{fig:erd} maps the five
+Mongoose schemas to database entities and shows the cardinality of each
+relationship as implemented.  The Mermaid source for this diagram is given
+below for reference.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch2_erd}
+  \caption{\textit{Figure 2.14 Entity-Relationship Diagram}}
+  \label{fig:erd}
+\end{figure}
+
+\begin{verbatim}
+erDiagram
+  USERS {
+    string _id PK
+    string name
+    string email
+    string password
+    string location
+    string climateZone
+    string designStyle
+    timestamp createdAt
+  }
+  PROJECTS {
+    string _id PK
+    string user_id FK
+    string name
+    string description
+    string location
+    float width
+    float height
+    string status
+    object canvasLayout
+    float totalCost
+    timestamp createdAt
+  }
+  PLANTS {
+    string _id PK
+    string name
+    string scientificName
+    string category
+    string sunRequirement
+    string waterNeeds
+    string size
+    float costPerUnit
+    string maintenanceLevel
+  }
+  ESTIMATES {
+    string _id PK
+    string project_id FK
+    string user_id FK
+    float subtotal
+    float laborCost
+    float totalCost
+    string notes
+    timestamp createdAt
+  }
+  MAINTENANCETASKS {
+    string _id PK
+    string project_id FK
+    string user_id FK
+    string title
+    string category
+    string frequency
+    date nextDueDate
+    date lastCompletedDate
+    boolean isCompleted
+    string priority
+  }
+
+  USERS ||--o{ PROJECTS : creates
+  USERS ||--o{ ESTIMATES : provides
+  USERS ||--o{ MAINTENANCETASKS : owns
+  PROJECTS ||--o| ESTIMATES : has
+  PROJECTS ||--o{ MAINTENANCETASKS : includes
+  PROJECTS }o--o{ PLANTS : "refers to"
+\end{verbatim}

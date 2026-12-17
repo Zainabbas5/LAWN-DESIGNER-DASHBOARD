@@ -1,0 +1,27 @@
+@startuml ch3_seq_browseplants
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+hide footbox
+
+[o-> ":controller" : getPlants(category,sunRequirement,waterNeeds,climateZone)
+activate ":controller"
+":controller" -> ":Plant" : getPlants(filters)
+activate ":Plant"
+":Plant" -> ":Database" : find(filter)
+activate ":Database"
+":Database" --> ":Plant" : plants array
+deactivate ":Database"
+":Plant" --> ":controller" : plants returned
+deactivate ":Plant"
+[o<-- ":controller" : filtered plants list
+deactivate ":controller"
+@enduml

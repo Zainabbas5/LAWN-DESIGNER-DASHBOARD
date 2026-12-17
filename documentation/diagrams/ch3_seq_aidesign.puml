@@ -1,0 +1,41 @@
+@startuml ch3_seq_aidesign
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : generateDesign(projectId,style,budget)
+activate ":controller"
+":controller" -> ":AIService" : generateDesign(projectId,style,budget)
+activate ":AIService"
+":AIService" -> ":AIService" : checkRateLimit(userId)
+
+alt rate limit not exceeded
+  ":AIService" -> ":Database" : getProject(projectId)
+  activate ":Database"
+  ":Database" --> ":AIService" : project dimensions and climate zone
+  deactivate ":Database"
+  ":AIService" -> ":GroqAPI" : callGroq(prompt)
+  activate ":GroqAPI"
+  ":GroqAPI" --> ":AIService" : elements array
+  deactivate ":GroqAPI"
+  ":AIService" --> ":controller" : elements array
+  [o<-- ":controller" : canvas elements populated
+else
+  ":AIService" --> ":controller" : rate limit reached
+  [o<-- ":controller" : rate limit message
+end
+deactivate ":AIService"
+deactivate ":controller"
+@enduml

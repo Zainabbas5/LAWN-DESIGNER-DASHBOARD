@@ -1,0 +1,93 @@
+@startuml ch2_usecase
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam actorStyle stick
+skinparam DefaultFontName Arial
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  FontSize 11
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  FontSize 12
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  FontSize 13
+}
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam ArrowThickness 1
+skinparam roundcorner 8
+skinparam nodesep 32
+skinparam ranksep 90
+skinparam linetype ortho
+
+left to right direction
+
+actor "User" as U
+
+rectangle "Lawn Designer Dashboard" {
+  rectangle "Core Use Cases" as Primary {
+    usecase "Register" as UC1
+    usecase "Login" as UC2
+    usecase "View Dashboard" as UC3
+    usecase "Create Project" as UC4
+    usecase "Edit / Delete Project" as UC5
+    usecase "Duplicate Project" as UC6
+    usecase "Get AI Plant Advice" as UC14
+    usecase "Chat with AI Assistant" as UC15
+    usecase "Create / Edit Estimate" as UC16
+    usecase "Manage Maintenance Tasks" as UC17
+    usecase "Mark Task Complete" as UC18
+    usecase "View Upcoming Tasks" as UC19
+    usecase "Update Profile" as UC20
+    usecase "Logout" as UC21
+  }
+
+  rectangle "Include / Extend Actions" as Satellites {
+    usecase "Save Canvas Design" as UC8
+    usecase "Toggle 3D Preview" as UC9
+    usecase "Generate AI Design" as UC10
+    usecase "Filter Plants" as UC12
+    usecase "Get Climate Recommendations" as UC13
+  }
+
+  rectangle "Shared Base Use Cases" as Hubs {
+    usecase "Open 2D Canvas Designer" as UC7
+    usecase "Browse Plant Catalog" as UC11
+  }
+
+  Primary -[hidden]r-> Satellites
+  Satellites -[hidden]r-> Hubs
+
+  UC8 .> UC7 : <<include>>
+  UC9 .> UC7 : <<extend>>
+  UC10 .> UC7 : <<extend>>
+  UC12 .> UC11 : <<include>>
+  UC13 .> UC11 : <<include>>
+}
+
+U -- UC1
+U -- UC2
+U -- UC3
+U -- UC4
+U -- UC5
+U -- UC6
+U -- UC7
+U -- UC11
+U -- UC14
+U -- UC15
+U -- UC16
+U -- UC17
+U -- UC18
+U -- UC19
+U -- UC20
+U -- UC21
+@enduml

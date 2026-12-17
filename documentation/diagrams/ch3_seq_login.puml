@@ -1,0 +1,41 @@
+@startuml ch3_seq_login
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupFontColor black
+hide footbox
+
+[o-> ":controller" : Login(userName,password)
+activate ":controller"
+":controller" -> ":login" : Login(userName,password)
+activate ":login"
+
+alt valid
+  ":login" -> ":Database" : validateCredentials()
+  activate ":Database"
+  ":Database" --> ":login" : credentials verified
+  deactivate ":Database"
+  ":login" --> ":controller" : logged in successfully
+  [o<-- ":controller" : displays the dashboard
+else
+  ":login" -> ":Database" : validateCredentials()
+  activate ":Database"
+  ":Database" --> ":login" : invalid credentials
+  deactivate ":Database"
+  ":login" --> ":controller" : invalid credentials/role (message)
+  [o<-- ":controller" : error message
+end
+deactivate ":login"
+deactivate ":controller"
+@enduml

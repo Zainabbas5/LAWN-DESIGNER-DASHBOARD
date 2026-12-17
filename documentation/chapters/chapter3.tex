@@ -1,0 +1,615 @@
+﻿\chapter{System Design Description}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+
+This chapter describes the internal design of the Lawn Designer Dashboard
+and how its components work together.  It opens with a requirements
+traceability matrix and a four-tier system architecture diagram, then
+twelve sequence diagrams trace the message flow for every major feature
+from the browser through the Express backend into MongoDB, followed by a
+class diagram bringing all five Mongoose models and six controllers into
+one view with their fields, methods, and relationships.  The chapter
+closes with a swimlane diagram mapping the full user workflow across three
+lanes, followed by annotated interface screenshots for every screen in the
+application.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Requirements Traceability Matrix}
+
+Table~\ref{tab:rtm} maps each major functional area from the Software
+Requirements Specification (Chapter~2) to the use case that describes it
+and the test case that verifies it, showing that every implemented feature
+traces back to a requirement and forward to a verification step.
+
+\begin{longtable}{|L{4.0cm}|C{1.6cm}|C{2.0cm}|C{2.4cm}|}
+\caption{Requirements Traceability Matrix}
+\label{tab:rtm}\\
+\hline
+\textbf{Feature Area} & \textbf{Requirement} & \textbf{Use Case(s)} & \textbf{Test Case(s)} \\
+\hline
+\endfirsthead
+\multicolumn{4}{l}{\small\textit{Table~\thetable\ --- continued}} \\[2pt]
+\hline
+\textbf{Feature Area} & \textbf{Requirement} & \textbf{Use Case(s)} & \textbf{Test Case(s)} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+Authentication \& Account Management & \S2.2.1 & UC1, UC2 & T1, T2, T3, T20 \\
+\hline
+\rowcolor{tblalt}
+Dashboard and Statistics & \S2.2.2 & UC3 & --- \\
+\hline
+\rowcolor{tblalt}
+Project Management & \S2.2.3 & UC4, UC5, UC6 & T4, T5 \\
+\hline
+\rowcolor{tblalt}
+2D Canvas Designer & \S2.2.4 & UC7, UC8 & T6, T7 \\
+\hline
+\rowcolor{tblalt}
+3D Preview & \S2.2.5 & UC9 & --- \\
+\hline
+\rowcolor{tblalt}
+AI Design Generation & \S2.2.6 & UC10 & T8, T9 \\
+\hline
+\rowcolor{tblalt}
+Plant Catalog & \S2.2.7 & UC11, UC12 & T10 \\
+\hline
+\rowcolor{tblalt}
+Climate-Based Recommendations & \S2.2.8 & UC13 & T11 \\
+\hline
+\rowcolor{tblalt}
+AI Plant Advice & \S2.2.9 & UC14 & --- \\
+\hline
+\rowcolor{tblalt}
+Plant-Care AI Chat & \S2.2.10 & UC15 & --- \\
+\hline
+\rowcolor{tblalt}
+Cost Estimator & \S2.2.11 & UC16 & T12, T13 \\
+\hline
+\rowcolor{tblalt}
+Maintenance Scheduler & \S2.2.12 & UC17, UC18, UC19 & T14, T15, T16, T17 \\
+\hline
+\rowcolor{tblalt}
+Profile Management & \S2.2.13 & UC20 & T18, T19 \\
+\hline
+\end{longtable}
+
+The three feature areas without a dedicated test case (Dashboard and
+Statistics, 3D Preview, AI Plant Advice, and Plant-Care AI Chat) were
+verified through manual exploratory testing during development rather
+than a documented formal test case, since they have no server-side
+calculation or branching logic to validate beyond what their underlying
+API endpoints already cover.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{System Architecture}
+\label{sec:sys-architecture}
+
+Figure~\ref{fig:architecture} shows the four tiers that make up the Lawn
+Designer Dashboard: the React single-page application running in the
+browser, the Express REST~API, the MongoDB data tier, and the external
+Groq API used for AI-assisted design generation and chat.  Requests flow
+from the client to the API over HTTPS, the API reads and writes documents
+in MongoDB through Mongoose, and the API separately calls the Groq API
+with structured prompts whenever an AI feature is invoked.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_architecture}
+  \caption{\textit{Figure 3.1 System Architecture Diagram}}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Discussion of Alternative Designs}
+
+A few architectural alternatives were considered before settling on the
+design in Figure~\ref{fig:architecture}:
+
+\begin{itemize}
+  \item \textbf{REST versus GraphQL.}  GraphQL would have let the frontend
+  request exactly the fields it needs in a single call, but the
+  application's data access patterns are simple and page-specific enough
+  that a REST~API with six route groups was faster to implement and easier
+  to secure with route-level middleware.
+  \item \textbf{SQL versus NoSQL.}  A relational database was considered
+  for its stronger consistency guarantees, but the canvas layout is a
+  deeply nested, variable-shape JSON object that maps naturally onto a
+  MongoDB document; storing it relationally would have required either a
+  large serialised text column or a complex normalised schema for little
+  practical benefit in a single-user-per-record application.
+  \item \textbf{Server-rendered pages versus a single-page application.}
+  A traditional multi-page Express application with server-rendered views
+  was considered, but the interactive drag-and-drop canvas and the 3D
+  preview both require persistent client-side state that is much simpler
+  to manage in a React single-page application than across full page
+  reloads.
+  \item \textbf{Calling the AI provider directly from the client.}  Calling
+  Groq directly from the browser would have removed a network hop, but it
+  would have exposed the API key to end users and made the per-user rate
+  limiter impossible to enforce; routing AI calls through the backend keeps
+  the key server-side and centralises rate limiting.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Sequence Diagrams}
+\label{sec:seq-diagrams}
+
+A sequence diagram shows the messages that travel between objects during a
+single operation, arranged top to bottom in the order they occur.  Each
+diagram in this section uses three participants --- an Express controller,
+a model or helper, and the MongoDB database --- with the initiating call
+shown entering from outside the diagram, and message descriptions taken
+directly from the implemented system.
+
+%%── 3.2.1 ───────────────────────────────────────────────────────────────────
+\subsection{Register}
+
+When a new user submits the registration form, the controller receives the
+name, email, password, location, and climate zone, and checks whether the
+email is already registered --- if so, it returns ``Email already
+registered.''  Otherwise it creates the user document; a Mongoose pre-save
+hook hashes the password with bcryptjs before it reaches MongoDB.  On
+success, the controller signs a JWT and returns it with the user object.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_register}
+  \caption{\textit{Figure 3.1 Register Sequence Diagram}}
+  \label{fig:seq_register}
+\end{figure}
+
+%%── 3.2.2 ───────────────────────────────────────────────────────────────────
+\subsection{Login}
+
+The login controller looks up the account by email address.  If it is not
+found, or password verification fails, it returns a generic ``Invalid
+email or password'' message that does not reveal which check failed; if
+both pass, it signs a new JWT and returns it with the user object, its
+password field stripped before it leaves the server.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_login}
+  \caption{\textit{Figure 3.2 Login Sequence Diagram}}
+  \label{fig:seq_login}
+\end{figure}
+
+%%── 3.2.3 ───────────────────────────────────────────────────────────────────
+\subsection{Create Project}
+
+Project creation is handled by the project controller.  Since the
+authentication middleware has already verified the JWT and attached the
+User document to the request, the user's identifier is available without
+an extra query.  The controller creates the project document from the
+request body --- name, description, location, dimensions, status, and
+climate zone --- plus the user reference, and MongoDB's response is
+forwarded straight to the frontend.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_seq_createproject}
+  \caption{\textit{Figure 3.3 Create Project Sequence Diagram}}
+  \label{fig:seq_createproject}
+\end{figure}
+
+%%── 3.2.4 ───────────────────────────────────────────────────────────────────
+\subsection{Open Designer and Save Design}
+
+When the designer page mounts, the frontend requests the project using both
+the project ID and the user ID, preventing one user from accessing
+another's project; the query also populates the plant list with full Plant
+documents so details display without extra requests, and any saved canvas
+layout is restored.  Once the user arranges elements and clicks Save, the
+frontend captures a low-resolution thumbnail and posts it with the canvas
+layout to overwrite the existing fields on the project document.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_savedesign}
+  \caption{\textit{Figure 3.4 Open Designer and Save Design Sequence Diagram}}
+  \label{fig:seq_savedesign}
+\end{figure}
+
+%%── 3.2.5 ───────────────────────────────────────────────────────────────────
+\subsection{Generate AI Design}
+
+The AI design controller first checks the in-memory rate limit map,
+returning an error immediately if the user has already made 10~requests in
+the current hour.  Otherwise it fetches the project dimensions from
+MongoDB, builds a natural-language prompt --- lawn width and height,
+climate zone, style, budget, and any extra preferences --- and sends it to
+the Groq API.  The response is stripped of markdown fences and parsed as
+JSON, with one automatic correction attempt if parsing first fails, before
+valid elements are converted from metre coordinates to canvas pixels at
+40~pixels per metre plus the lawn offset.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{diagrams/out/ch3_seq_aidesign}
+  \caption{\textit{Figure 3.5 Generate AI Design Sequence Diagram}}
+  \label{fig:seq_aidesign}
+\end{figure}
+
+%%── 3.2.6 ───────────────────────────────────────────────────────────────────
+\subsection{Browse and Filter Plants}
+
+The plant catalog controller reads up to six optional query parameters ---
+category, sun requirement, water needs, climate zone, size, and a text
+search on name --- adding only the ones present to the MongoDB filter, so
+an empty query returns the complete 35-plant catalog.  The name search
+uses a case-insensitive regular expression, and all results are sorted
+alphabetically before being returned.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_seq_browseplants}
+  \caption{\textit{Figure 3.6 Browse and Filter Plants Sequence Diagram}}
+  \label{fig:seq_browseplants}
+\end{figure}
+
+%%── 3.2.7 ───────────────────────────────────────────────────────────────────
+\subsection{Get Climate-Based Recommendations}
+
+The recommendations controller reads the user's climate zone directly from
+the authenticated request, avoiding an extra query, then searches the
+Plant collection for matching records, sorts by cost per unit ascending,
+and returns up to twelve results.  If none match --- which can happen for
+a zone with no seeded plants --- it falls back to the twelve cheapest
+plants overall, so the page is never shown blank.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_recommendations}
+  \caption{\textit{Figure 3.7 Get Climate-Based Recommendations Sequence Diagram}}
+  \label{fig:seq_recommendations}
+\end{figure}
+
+%%── 3.2.8 ───────────────────────────────────────────────────────────────────
+\subsection{Save Cost Estimate}
+
+The estimate controller first confirms the project exists and belongs to
+the authenticated user, then sums every line item's total cost into a
+subtotal, calculates labour as exactly 20\% of that (rounded to two
+decimal places), and adds the two for a grand total.  Saving uses an
+update-or-create operation, so the first save creates the Estimate
+document and every later save overwrites it, and the project's total cost
+field is updated at the same time so the project card always shows the
+latest figure.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_estimate}
+  \caption{\textit{Figure 3.8 Save Cost Estimate Sequence Diagram}}
+  \label{fig:seq_estimate}
+\end{figure}
+
+%%── 3.2.9 ───────────────────────────────────────────────────────────────────
+\subsection{Create Maintenance Task}
+
+The task creation controller validates three required fields before
+touching the database --- a non-empty title, a specified project, and a
+next due date --- returning a message naming the missing field if any are
+absent.  A valid request is saved with the user and project references
+plus the optional category, frequency, notes, and priority (each
+defaulting sensibly if omitted), and a final query attaches the project
+name so the frontend can display it immediately.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_seq_createtask}
+  \caption{\textit{Figure 3.9 Create Maintenance Task Sequence Diagram}}
+  \label{fig:seq_createtask}
+\end{figure}
+
+%%── 3.2.10 ──────────────────────────────────────────────────────────────────
+\subsection{Mark Task Complete}
+
+The task completion controller fetches the task first to read its
+frequency.  A one-time task is marked completed and recorded with a
+completion date, dropping out of the pending list; a recurring task
+instead stays active and its next due date advances by the matching
+interval --- 1~day for daily, 7~for weekly, 14~for fortnightly, 30~for
+monthly, 90~for seasonal --- rescheduling itself with no further action
+from the user.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{diagrams/out/ch3_seq_completetask}
+  \caption{\textit{Figure 3.10 Mark Task Complete Sequence Diagram}}
+  \label{fig:seq_completetask}
+\end{figure}
+
+%%── 3.2.11 ──────────────────────────────────────────────────────────────────
+\subsection{View Upcoming Tasks}
+
+The upcoming tasks controller builds a cutoff equal to the current time
+plus seven days, set to 23:59:59 so the full seventh day is included, then
+queries for all of the user's incomplete tasks due on or before that
+cutoff.  Overdue tasks are automatically included, since their due date
+already falls before the cutoff, and results are sorted by next due date
+ascending so the most urgent appear first.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_seq_upcomingtasks}
+  \caption{\textit{Figure 3.11 View Upcoming Tasks Sequence Diagram}}
+  \label{fig:seq_upcomingtasks}
+\end{figure}
+
+%%── 3.2.12 ──────────────────────────────────────────────────────────────────
+\subsection{Logout}
+
+Logout is handled entirely client-side, since the application uses
+stateless JWT authentication with no server-side session to invalidate:
+the frontend removes the stored token and clears the authentication state.
+Because the authentication middleware rejects any protected call without a
+bearer token, removing it from storage is enough to end the session, and
+the next route change redirects the user to the login page.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{diagrams/out/ch3_seq_logout}
+  \caption{\textit{Figure 3.12 Logout Sequence Diagram}}
+  \label{fig:seq_logout}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Class Diagram}
+
+The class diagram in Figure~\ref{fig:class_diagram} shows a domain-level
+view of the system rather than an implementation (MVC) class diagram: it
+models the five core entities --- User, Project, Plant, Estimate, and
+MaintenanceTask --- with their fields and types, together with the key
+operations each entity supports.  Separate controller classes are
+deliberately excluded, since routing and request/response handling are
+implementation details of the Express layer rather than part of the
+domain model; instead, each entity's own operations (for example,
+\texttt{Project.generateAIDesign()} or \texttt{MaintenanceTask.\allowbreak
+completeTask()}) are shown directly on the entity they act on, and the
+underlying message flow for each one is traced in detail by the sequence
+diagrams in Section~\ref{sec:seq-diagrams} and the architecture diagram in
+Section~\ref{sec:sys-architecture}.  The solid arrows between entities show
+how documents reference one another through MongoDB object identifiers,
+with cardinality labelled at each end.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{diagrams/out/ch3_class_diagram}
+  \caption{\textit{Figure 3.13 Class Diagram}}
+  \label{fig:class_diagram}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Swimlane Diagram}
+
+The swimlane diagram in Figure~\ref{fig:swimlane} traces the complete user
+journey from first registration through to logout across three horizontal
+lanes: User, System, and Analysis.  Placing each step in the correct lane
+makes it easy to see exactly which side of the application is responsible
+for each action, and where the AI-assisted design generation step fits into
+the overall flow.  The diagram covers every major feature in a single
+continuous flow: account creation, project setup, canvas design, AI layout
+generation, cost estimation, maintenance scheduling, and session termination.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{diagrams/out/ch3_swimlane}
+  \caption{\textit{Figure 3.14 Swimlane Activity Diagram}}
+  \label{fig:swimlane}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Interface Design}
+
+This section shows the visual layout of every screen in the Lawn Designer
+Dashboard, built with React~19 and Tailwind~CSS in a consistent emerald
+colour theme.  Each subsection describes what the screen contains and how
+it connects to the backend; the placeholder image will be replaced with an
+actual screenshot before final submission.
+
+%%── 3.5.1 ───────────────────────────────────────────────────────────────────
+\subsection{Login Interface}
+
+The login screen is the starting point for any returning user: a centred
+card with email and password fields, a Sign~In button, and a link to the
+registration page.  Wrong credentials are rejected with an error message
+below the form.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.15 --- Login Interface}
+  \caption{\textit{Figure 3.15 Login Interface}}
+  \label{fig:ui_login}
+\end{figure}
+
+%%── 3.5.2 ───────────────────────────────────────────────────────────────────
+\subsection{Register Interface}
+
+The registration screen extends the login page's card layout with fields
+for full name, location, and climate zone, offering the five values from
+the User schema (tropical, arid, temperate, continental, polar).  Frontend
+validation mirrors the server's rules: name 2--50 characters, a properly
+formatted email, and a password of at least~8 characters.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.16 --- Register Interface}
+  \caption{\textit{Figure 3.16 Register Interface}}
+  \label{fig:ui_register}
+\end{figure}
+
+%%── 3.5.3 ───────────────────────────────────────────────────────────────────
+\subsection{Dashboard Interface}
+
+The dashboard is the first page a user sees after logging in.  Three stat
+cards across the top show total project count, a breakdown by status
+(planning, in-progress, completed), and total estimated spend --- all
+drawn from the dashboard overview's three parallel aggregation queries ---
+followed by a Recent Projects panel listing the three most recently
+updated projects with name, status badge, dimensions, and cost.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.17 --- Dashboard Interface}
+  \caption{\textit{Figure 3.17 Dashboard Interface}}
+  \label{fig:ui_dashboard}
+\end{figure}
+
+%%── 3.5.4 ───────────────────────────────────────────────────────────────────
+\subsection{Projects List Interface}
+
+The projects page shows all of the user's projects in a responsive card
+grid sorted by most recently updated, each card showing the project name,
+status badge, dimensions, total cost, and last-updated date.  An
+Add~Project button opens the create-project modal, and clicking a card
+opens the project detail page for the designer or cost estimator.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.18 --- Projects List Interface}
+  \caption{\textit{Figure 3.18 Projects List Interface}}
+  \label{fig:ui_projects}
+\end{figure}
+
+%%── 3.5.5 ───────────────────────────────────────────────────────────────────
+\subsection{Create Project Modal}
+
+The create-project modal overlays the projects page without navigating
+away, with fields for name, description, location, lawn width and height,
+and a status selector drawn from the Project schema's three values.
+Submitting posts to the backend and prepends the new project to the grid
+on success.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.19 --- Create Project Modal}
+  \caption{\textit{Figure 3.19 Create Project Modal}}
+  \label{fig:ui_createproject}
+\end{figure}
+
+%%── 3.5.6 ───────────────────────────────────────────────────────────────────
+\subsection{2D Canvas Designer Interface}
+
+The canvas designer is a full-screen page outside the main layout, giving
+the canvas as much space as possible.  A collapsible left toolbar groups
+the 21 element types into Plants, Features, and Extras, with a search box
+and a recently-used section tracking the last five elements clicked.  The
+react-konva canvas outlines the lawn area with a green gradient and a
+40-pixel grid, with ruler labels along the top and left edges; the right
+panel shows position, rotation, and size controls for the selected
+element, and the top bar holds undo, grid snap, measure, PNG export, zoom,
+2D/3D toggle, AI Design, and Save.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.20 --- 2D Canvas Designer Interface}
+  \caption{\textit{Figure 3.20 2D Canvas Designer Interface}}
+  \label{fig:ui_designer}
+\end{figure}
+
+%%── 3.5.7 ───────────────────────────────────────────────────────────────────
+\subsection{3D Preview Interface}
+
+Clicking the 3D button replaces the react-konva canvas with a Three.js
+scene rendering the same elements as three-dimensional shapes on a flat
+green lawn plane, giving a quick depth check before saving.  Switching
+back to 2D is instant and leaves every placed element unchanged.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.21 --- 3D Preview Interface}
+  \caption{\textit{Figure 3.21 3D Preview Interface}}
+  \label{fig:ui_3d}
+\end{figure}
+
+%%── 3.5.8 ───────────────────────────────────────────────────────────────────
+\subsection{AI Design Generation Modal}
+
+The AI Design modal opens from the designer toolbar with three fields: a
+style selector (cottage, modern, tropical, minimal), a budget in dollars,
+and a free-text preferences field.  Submitting calls the AI generator, and
+provided the 10-requests-per-hour limit has not been reached, the
+generated elements are placed directly onto the canvas, replacing any
+existing ones once the user confirms.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.22 --- AI Design Generation Modal}
+  \caption{\textit{Figure 3.22 AI Design Generation Modal}}
+  \label{fig:ui_aimodal}
+\end{figure}
+
+%%── 3.5.9 ───────────────────────────────────────────────────────────────────
+\subsection{Plant Catalog Interface}
+
+The plant catalog shows all 35 plants in a responsive grid, with a filter
+bar narrowing the list by category, sun requirement, water needs, climate
+zone, and size, plus a live search box by name.  Each card shows the
+common and scientific name, category badge, sun and water icons, size,
+cost per unit, and the emoji icon used on the design canvas.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.23 --- Plant Catalog Interface}
+  \caption{\textit{Figure 3.23 Plant Catalog Interface}}
+  \label{fig:ui_plants}
+\end{figure}
+
+%%── 3.5.10 ──────────────────────────────────────────────────────────────────
+\subsection{Cost Estimator Interface}
+
+The estimator page splits into a line-items table (two-thirds width) and a
+cost summary panel.  Each row has an editable item name, category,
+quantity, and unit cost, with a row total that recalculates as the user
+types, while the summary panel shows the subtotal, labour cost (20\% of
+subtotal, calculated server-side), and grand total.  Above the table,
+``From Design'' generates line items from the placed canvas elements,
+``Packages'' applies one of two preset bundles, and the Quick Add sidebar
+inserts a common item with one click.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.24 --- Cost Estimator Interface}
+  \caption{\textit{Figure 3.24 Cost Estimator Interface}}
+  \label{fig:ui_estimator}
+\end{figure}
+
+%%── 3.5.11 ──────────────────────────────────────────────────────────────────
+\subsection{Maintenance Scheduler Interface}
+
+The maintenance page opens with three stat cards --- overdue tasks, tasks
+due today, and tasks due this week --- followed by an Upcoming Tasks panel
+listing overdue and next-7-day tasks sorted by due date, each row showing
+title, category badge, project name, relative due date (e.g.\ ``Tomorrow''
+or ``3 days overdue''), and a ``Mark Done'' button.  A full tasks table
+below supports filtering by project, category, priority, and status, and
+the Add~Task modal collects title, category, project, priority, frequency,
+next due date, and notes, with a hint showing exactly how many days the
+due date will advance on completion.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.25 --- Maintenance Scheduler Interface}
+  \caption{\textit{Figure 3.25 Maintenance Scheduler Interface}}
+  \label{fig:ui_maintenance}
+\end{figure}
+
+%%── 3.5.12 ──────────────────────────────────────────────────────────────────
+\subsection{Profile Management Interface}
+
+The profile page has two form cards.  The upper one updates name,
+location, climate zone, and design style, validating the input and
+returning the updated user object; the lower one changes the password,
+checking the supplied current password against the stored hash before
+accepting a new one of at least~8 characters, which the Mongoose pre-save
+hook re-hashes automatically.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[13cm]{Figure 3.26 --- Profile Management Interface}
+  \caption{\textit{Figure 3.26 Profile Management Interface}}
+  \label{fig:ui_profile}
+\end{figure}

@@ -1,0 +1,36 @@
+@startuml ch3_seq_savedesign
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : saveDesign(projectId,canvasLayout,thumbnail)
+activate ":controller"
+":controller" -> ":Project" : saveDesign(projectId,canvasLayout,thumbnail)
+activate ":Project"
+
+alt project found
+  ":Project" -> ":Database" : update(canvasLayout,thumbnail)
+  activate ":Database"
+  ":Database" --> ":Project" : design saved successfully
+  deactivate ":Database"
+  ":Project" --> ":controller" : design saved successfully
+  [o<-- ":controller" : design saved successfully
+else project not found
+  ":Project" --> ":controller" : project not found
+  [o<-- ":controller" : error message
+end
+deactivate ":Project"
+deactivate ":controller"
+@enduml

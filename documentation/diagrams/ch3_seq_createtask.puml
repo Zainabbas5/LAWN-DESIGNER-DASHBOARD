@@ -1,0 +1,35 @@
+@startuml ch3_seq_createtask
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : createTask(project,title,category,frequency,nextDueDate,priority)
+activate ":controller"
+":controller" -> ":MaintenanceTask" : createTask(...)
+activate ":MaintenanceTask"
+
+alt valid input
+  ":MaintenanceTask" -> ":Database" : create(task)
+  activate ":Database"
+  ":Database" --> ":MaintenanceTask" : task saved
+  deactivate ":Database"
+  ":MaintenanceTask" --> ":controller" : task created successfully
+  [o<-- ":controller" : new task object
+else
+  [o<-- ":controller" : validation error message
+end
+deactivate ":MaintenanceTask"
+deactivate ":controller"
+@enduml

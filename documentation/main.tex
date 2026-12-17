@@ -1,0 +1,150 @@
+\documentclass[12pt, a4paper]{report}
+\input{preamble}
+
+\begin{document}
+
+%%─────────────────────────────────────────────────────────────────────────────
+%%  FRONT MATTER  — roman page numbers
+%%─────────────────────────────────────────────────────────────────────────────
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+%%── TITLE PAGE ────────────────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{1cm}
+
+{\Large\bfseries QUAID-I-AZAM UNIVERSITY ISLAMABAD}\\[0.3cm]
+{\large\bfseries DEPARTMENT OF COMPUTER SCIENCE}\\[1.2cm]
+
+% If logo file exists at documentation/images/logo.png, uncomment:
+% \includegraphics[width=6cm]{images/logo}\\[1.2cm]
+\vspace{4.5cm}
+
+{\large\bfseries LAWN DESIGNER DASHBOARD}\\[0.4cm]
+{\normalsize\bfseries FINAL YEAR PROJECT DOCUMENTATION P-2}\\[1.8cm]
+
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|p{5cm}|p{7cm}|}
+\hline
+\textbf{NAME}     & \textbf{Zain Abbas}                    \\\hline
+\textbf{REG \#}   & \ph{REGISTRATION NUMBER}               \\\hline
+\textbf{SEMESTER} & \textbf{BSCS -- 8\textsuperscript{TH}} \\\hline
+\end{tabular}
+\renewcommand{\arraystretch}{1.4}
+
+\vfill
+
+{\normalsize\bfseries Supervised by}\\[0.3cm]
+{\normalsize\bfseries Dr. Umer Rashid}
+
+\end{titlepage}
+
+%%── FINAL APPROVAL PAGE ────────────────────────────────────────────────────────
+\thispagestyle{frontmatter}
+\begin{center}
+{\large\bfseries DEPARTMENT OF COMPUTER SCIENCE,}\\[0.2cm]
+{\large\bfseries QUAID-I-AZAM UNIVERSITY, ISLAMABAD.}
+\end{center}
+\vspace{0.5cm}
+\noindent Dated:\underline{\hspace{5cm}}
+\vspace{2cm}
+\begin{center}{\bfseries FINAL APPROVAL}\end{center}
+\vspace{0.8cm}
+This is to certify that we have read the final report submitted by
+\textbf{Zain Abbas} and it is our judgment that this report is of
+sufficient standard to warrant its acceptance by Quaid-i-Azam University,
+Islamabad for the degree of the Bachelors of Science in Computer Science.
+\vspace{2cm}
+\begin{enumerate}
+  \item \textbf{EXTERNAL EXAMINER}\hspace{1cm}\underline{\hspace{7cm}}
+  \vspace{1.2cm}
+  \item \textbf{SUPERVISOR}\hspace{2.6cm}\underline{\hspace{7cm}}\\[0.4cm]
+  \hspace*{7.5cm} Dr. Umer Rashid\\
+  \hspace*{7.5cm} Department of Computer Science\\
+  \hspace*{7.5cm} Quaid-I-Azam University, Islamabad.
+\end{enumerate}
+\clearpage
+
+%%── ACKNOWLEDGEMENTS ──────────────────────────────────────────────────────────
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\thispagestyle{frontmatter}
+
+I would like to express my sincere gratitude to my supervisor,
+Dr.\ Umer Rashid, for their guidance, feedback, and patience throughout
+this project. Their advice helped me navigate several challenging technical
+decisions, particularly around the AI design integration and the interactive
+canvas implementation.
+
+I am also grateful to the Department of Computer Science at Quaid-i-Azam
+University Islamabad for providing the academic foundation and resources that
+made this work possible.
+
+Finally, a heartfelt thank you to my family for their constant encouragement
+during the long hours this project required.
+
+\clearpage
+
+%%── ABSTRACT ─────────────────────────────────────────────────────────────────
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\thispagestyle{frontmatter}
+
+Planning and maintaining a lawn involves many separate activities such as
+choosing a design, selecting suitable plants, estimating costs, and
+scheduling maintenance tasks. Most homeowners manage these activities using
+different tools, which makes the process fragmented and difficult to follow.
+The Lawn Designer Dashboard is a web-based system built to bring all of
+these activities into one place.
+
+The system allows users to create lawn projects, design the layout using a
+drag-and-drop canvas, request an AI-generated design based on their chosen
+style and budget, browse a catalog of plants filtered by climate zone and
+care requirements, build a cost estimate with automatic labour calculation,
+and schedule recurring maintenance tasks that update automatically when
+completed.
+
+Artificial intelligence is integrated through the Groq API, which generates
+realistic lawn layouts and provides plant-care advice through a chat
+assistant. The plant catalog contains 35 entries across seven categories.
+The cost estimator adds a labour charge of 20 percent of the subtotal
+automatically. A 3D preview mode allows users to view their design from
+any angle.
+
+The system was built using Node.js and Express for the backend, MongoDB for
+data storage, and React with Tailwind CSS for the frontend. Development
+followed an iterative approach across five phases. The Lawn Designer
+Dashboard makes lawn planning accessible to homeowners and gardening
+students alike by combining design, plant selection, cost estimation, and
+maintenance scheduling in a single free web application.
+
+\clearpage
+
+%%── TABLE OF CONTENTS / FIGURES / TABLES ─────────────────────────────────────
+\pagestyle{frontmatter}
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage
+
+%%─────────────────────────────────────────────────────────────────────────────
+%%  MAIN MATTER  — arabic page numbers, restart from 1
+%%─────────────────────────────────────────────────────────────────────────────
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\include{chapters/chapter1}
+\include{chapters/chapter2}
+\include{chapters/chapter3}
+\include{chapters/chapter4}
+\include{chapters/chapter5}
+
+\end{document}

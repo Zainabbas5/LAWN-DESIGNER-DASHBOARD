@@ -1,0 +1,28 @@
+@startuml ch2_ssd_register
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam actorStyle stick
+hide footbox
+
+actor User
+participant ":System"
+
+activate User
+User -> ":System" : Signup(userName,password,confirmPass)
+activate ":System"
+":System" --> User : "user registered successfully"
+deactivate ":System"
+deactivate User
+@enduml

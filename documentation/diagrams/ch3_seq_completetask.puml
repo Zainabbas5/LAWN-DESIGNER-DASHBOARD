@@ -1,0 +1,44 @@
+@startuml ch3_seq_completetask
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : completeTask(taskId)
+activate ":controller"
+":controller" -> ":MaintenanceTask" : completeTask(taskId)
+activate ":MaintenanceTask"
+":MaintenanceTask" -> ":Database" : findTask(taskId)
+activate ":Database"
+":Database" --> ":MaintenanceTask" : task found
+deactivate ":Database"
+
+alt one-time task
+  ":MaintenanceTask" -> ":Database" : update(isCompleted=true)
+  activate ":Database"
+  ":Database" --> ":MaintenanceTask" : updated successfully
+  deactivate ":Database"
+  ":MaintenanceTask" --> ":controller" : task marked complete
+  [o<-- ":controller" : task completed
+else recurring task
+  ":MaintenanceTask" -> ":Database" : update(nextDueDate advanced)
+  activate ":Database"
+  ":Database" --> ":MaintenanceTask" : updated successfully
+  deactivate ":Database"
+  ":MaintenanceTask" --> ":controller" : task due date advanced
+  [o<-- ":controller" : task updated with new due date
+end
+deactivate ":MaintenanceTask"
+deactivate ":controller"
+@enduml

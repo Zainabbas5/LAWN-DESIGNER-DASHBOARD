@@ -1,0 +1,28 @@
+@startuml ch2_ssd_recommendations
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam ActorBackgroundColor white
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam actorStyle stick
+hide footbox
+
+actor User
+participant ":System"
+
+activate User
+User -> ":System" : GetRecommendedPlants()
+activate ":System"
+":System" --> User : "recommended plants returned"
+deactivate ":System"
+deactivate User
+@enduml

@@ -1,0 +1,23 @@
+@startuml ch3_seq_logout
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+hide footbox
+
+[o-> ":controller" : logout()
+activate ":controller"
+":controller" -> ":session" : terminateSession()
+activate ":session"
+":session" --> ":controller" : session terminated
+deactivate ":session"
+[o<-- ":controller" : displays the login screen
+deactivate ":controller"
+@enduml

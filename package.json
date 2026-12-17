@@ -1,0 +1,16 @@
+{
+  "name": "lawn-designer-dashboard",
+  "version": "1.0.0",
+  "description": "Lawn Designer Dashboard FYP",
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npm run seed",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5",
+    "plantuml-encoder": "^1.4.0"
+  }
+}

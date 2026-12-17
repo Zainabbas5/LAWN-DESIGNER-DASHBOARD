@@ -1,0 +1,142 @@
+%% preamble.tex — Lawn Designer Dashboard FYP P-2
+%% Compile: xelatex main.tex  (run 3 times)
+
+% ── Fonts ────────────────────────────────────────────────────────────────────
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.88]{Courier New}
+
+% ── Page geometry ─────────────────────────────────────────────────────────────
+\usepackage[
+  a4paper,
+  top=2.54cm, bottom=2.54cm,
+  left=3.17cm, right=2.54cm,
+  headsep=14pt, footskip=1.4cm
+]{geometry}
+
+% ── Border on EVERY page ──────────────────────────────────────────────────────
+\usepackage{tikz}
+\usepackage{eso-pic}
+\AddToShipoutPictureBG{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[black,line width=0.6pt]
+      ([xshift=1cm,yshift=-1cm]current page.north west)
+      rectangle
+      ([xshift=-1cm,yshift=1cm]current page.south east);
+  \end{tikzpicture}%
+}
+
+% ── Colors — black only, no green or teal anywhere ───────────────────────────
+\usepackage{xcolor}
+\definecolor{tblhead}{RGB}{0,0,0}
+\definecolor{tblalt}{RGB}{255,255,255}
+
+% ── Placeholder helper ────────────────────────────────────────────────────────
+\newcommand{\ph}[1]{\textit{\guillemotleft\,#1\,\guillemotright}}
+
+% ── Figure placeholder box ────────────────────────────────────────────────────
+\newcommand{\figplaceholder}[2][11cm]{%
+  \setlength{\fboxsep}{16pt}%
+  \fbox{\parbox[c][4cm][c]{#1}{\centering
+    {\large\bfseries [\,Diagram to be inserted\,]}\\[6pt]
+    {\small\itshape #2}}}%
+}
+
+% ── Spacing ───────────────────────────────────────────────────────────────────
+\linespread{1.5}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% ── Headings — black, bold, no color ─────────────────────────────────────────
+\usepackage{titlesec}
+
+\newcommand{\chaptertitleuc}[1]{\underline{\MakeUppercase{#1}}}
+
+\titleformat{\chapter}[display]
+  {\normalfont\Huge\bfseries}
+  {\MakeUppercase{CHAPTER NUMBER \thechapter}}
+  {0pt}
+  {\large\bfseries\chaptertitleuc}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\itshape}{\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% ── Tables ───────────────────────────────────────────────────────────────────
+\usepackage{array,longtable,booktabs,tabularx,colortbl,multirow}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.4}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{10pt}
+
+% ── Figures ───────────────────────────────────────────────────────────────────
+\usepackage{graphicx}
+\graphicspath{{images/}{diagrams/out/}}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,textfont=it,skip=6pt,
+              justification=centering}
+
+% ── Lists — plain black ───────────────────────────────────────────────────────
+\usepackage{enumitem}
+\setlist{noitemsep,topsep=4pt,leftmargin=*}
+\setlist[itemize,1]{label=\textbullet}
+\setlist[itemize,2]{label={--}}
+\setlist[enumerate,1]{label=\arabic*.}
+
+% ── Headers and footers ───────────────────────────────────────────────────────
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Lawn Designer Dashboard --- FYP P-2}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+\setlength{\headheight}{25pt}
+\addtolength{\topmargin}{-11pt}
+
+% Chapter opening pages use plain style (no header, just page number + rule)
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0.5pt}%
+}
+
+% Front matter pages (ack, abstract, TOC) — no header
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0.5pt}%
+}
+
+\renewcommand{\chaptermark}[1]{%
+  \markboth{Chapter~\thechapter:~#1}{}}
+
+% ── Misc ─────────────────────────────────────────────────────────────────────
+\usepackage{amsmath,microtype}
+\emergencystretch=3em
+
+% ── Hyperlinks ────────────────────────────────────────────────────────────────
+\usepackage[unicode,colorlinks=false,hidelinks,bookmarks=true,
+  bookmarksnumbered=true,
+  pdftitle={Lawn Designer Dashboard - FYP P-2 Documentation},
+  pdfsubject={Final Year Project - Computer Science - QAU Islamabad}
+]{hyperref}

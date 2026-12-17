@@ -1,0 +1,95 @@
+@startuml ch3_swimlane
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam ActivityBackgroundColor white
+skinparam ActivityBorderColor black
+skinparam ActivityFontColor black
+skinparam ActivityFontSize 10
+skinparam ActivityDiamondBackgroundColor white
+skinparam ActivityDiamondBorderColor black
+skinparam ActivityDiamondFontSize 10
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam swimlane {
+  BorderColor black
+  TitleFontColor black
+  BackgroundColor white
+  TitleBackgroundColor white
+}
+
+title Lawn Designer Dashboard Swimlane
+
+|User|
+start
+:Fill registration or login form;
+
+|System|
+if (Credentials valid /\nemail available?) then (yes)
+  :Authenticate user\ncreate session token;
+else (no)
+  :Display error message;
+  stop
+endif
+
+|User|
+:View dashboard;
+:Create project\n(name, dimensions, status);
+
+|System|
+:Store new project;
+
+|User|
+:Open 2D canvas designer\ndrag elements onto canvas;
+:Request AI design\n(style, budget);
+
+|System|
+if (AI request limit\nreached?) then (yes)
+  :Display rate limit message;
+else (no)
+  |Analysis|
+  :Build prompt from project\ndimensions and climate zone;
+  :Send prompt to AI service\nand receive generated layout;
+  :Parse response into\npositioned canvas elements;
+
+  |System|
+  :Populate canvas\nwith generated elements;
+endif
+
+|User|
+:Adjust design and\nclick Save Design;
+
+|System|
+:Store canvas layout\nand thumbnail;
+
+|User|
+:Add cost estimate line items;
+
+|System|
+:Calculate labour charge\nand grand total;
+:Save estimate\nupdate project total cost;
+
+|User|
+:Create maintenance task\n(title, frequency, due date);
+
+|System|
+:Store maintenance task;
+
+|User|
+:Mark task complete;
+
+|System|
+if (Task frequency\nis recurring?) then (yes)
+  :Advance next due date;
+else (no)
+  :Mark task as completed;
+endif
+
+|User|
+:Click logout;
+
+|System|
+:Clear session;
+
+stop
+@enduml

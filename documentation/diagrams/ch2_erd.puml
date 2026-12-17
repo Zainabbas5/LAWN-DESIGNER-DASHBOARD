@@ -1,0 +1,86 @@
+@startuml ch2_erd
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor black
+skinparam ClassFontColor black
+skinparam ClassFontSize 10
+skinparam ClassHeaderBackgroundColor white
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam ArrowThickness 1
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam nodesep 40
+skinparam ranksep 60
+hide circle
+hide methods
+hide stereotypes
+
+class User {
+  _id : VARCHAR (PK,NN)
+  name : VARCHAR
+  email : VARCHAR
+  password : VARCHAR
+  location : VARCHAR
+  climateZone : VARCHAR
+  designStyle : VARCHAR
+  createdAt : TIMESTAMP
+}
+
+class Project {
+  _id : VARCHAR (PK,NN)
+  user_id : VARCHAR (FK,NN)
+  name : VARCHAR
+  description : VARCHAR
+  location : VARCHAR
+  width : FLOAT
+  height : FLOAT
+  status : VARCHAR
+  totalCost : FLOAT
+  createdAt : TIMESTAMP
+}
+
+class Plant {
+  _id : VARCHAR (PK,NN)
+  name : VARCHAR
+  scientificName : VARCHAR
+  category : VARCHAR
+  sunRequirement : VARCHAR
+  waterNeeds : VARCHAR
+  size : VARCHAR
+  costPerUnit : FLOAT
+  maintenanceLevel : VARCHAR
+}
+
+class Estimate {
+  _id : VARCHAR (PK,NN)
+  project_id : VARCHAR (FK,NN)
+  user_id : VARCHAR (FK,NN)
+  subtotal : FLOAT
+  laborCost : FLOAT
+  totalCost : FLOAT
+  notes : VARCHAR
+  createdAt : TIMESTAMP
+}
+
+class MaintenanceTask {
+  _id : VARCHAR (PK,NN)
+  project_id : VARCHAR (FK,NN)
+  user_id : VARCHAR (FK,NN)
+  title : VARCHAR
+  category : VARCHAR
+  frequency : VARCHAR
+  nextDueDate : DATE
+  lastCompletedDate : DATE
+  isCompleted : BOOLEAN
+  priority : VARCHAR
+}
+
+User "1" --> "0..*" Project : creates
+User "1" --> "0..*" Estimate : provides
+Project "1" --> "0..1" Estimate : has
+Project "0..*" --> "0..*" Plant : references
+Project "1" --> "0..*" MaintenanceTask : includes
+@enduml

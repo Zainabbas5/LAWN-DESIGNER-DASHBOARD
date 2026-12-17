@@ -1,0 +1,143 @@
+\chapter{Conclusions and Future Enhancements}
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+
+This chapter summarises what the Lawn Designer Dashboard set out to
+achieve, what was delivered by the end of the project, and a set of
+practical enhancements that would extend the system if development were
+to continue.
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section{Summary and Conclusions}
+
+The Lawn Designer Dashboard was built to address a straightforward but
+genuinely frustrating problem: homeowners and beginner gardeners planning
+a lawn must juggle several separate, disconnected tools --- a design
+application, a plant reference website, a spreadsheet for costs, and a
+calendar for maintenance.  The system brings all four functions into a
+single web application.
+
+The finished product delivers an interactive 2D drag-and-drop canvas built
+with react-konva, an AI-assisted design generator powered by the Groq SDK
+(\texttt{llama-3.1-8b-instant}), a 35-plant catalog across seven
+categories with server-side climate-zone filtering, a cost estimator that
+calculates a 20\% labour charge server-side, a maintenance scheduler that
+advances recurring task due dates automatically on completion, and a
+conversational plant-care chat assistant, with a basic 3D preview built on
+Three.js.
+
+Development followed an iterative model across five short iterations,
+each producing a testable slice of the system before the next began.
+This made it easy to catch design problems early --- realising in
+iteration~2, for instance, that the canvas coordinate system had to map
+directly to real metre dimensions for AI-generated element positions to
+land correctly, before the assumption could spread into later modules.
+
+Security was taken seriously throughout: passwords are hashed with bcrypt
+at salt factor~12 via a Mongoose pre-save hook and never stored or
+returned in plain text, and all protected routes pass through a JWT
+\texttt{protect} middleware before reaching any controller.  Registration
+and project-creation input goes through validation, login is limited to
+10 attempts per 15~minutes and registration to 5 per hour, and the
+\texttt{helmet} middleware sets security headers on every response.
+
+Compared with existing tools such as iScape, PRO Landscape, and Garden
+Planner, the Lawn Designer Dashboard is the only free, open application
+combining 2D and 3D design, a climate-aware plant catalog, server-side
+cost estimation, automatic maintenance scheduling, and AI assistance in a
+single platform.
+
+The project met all of its stated objectives: the codebase is clean, the
+API is consistent, and the iteration~5 test pass confirmed all twenty
+features behave correctly under normal and edge-case conditions.  Its
+main limitations --- a seeded rather than live plant catalog, and a
+simple block 3D preview rather than photorealistic rendering --- are
+natural targets for future work.
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section{Future Enhancements}
+
+\begin{enumerate}
+
+  \item \textbf{Mobile Application.}
+  Develop a native mobile app for Android and iOS using React Native so
+  users can access projects and view maintenance reminders from their
+  phones, served by the existing REST~API backend with no changes
+  required.
+
+  \item \textbf{Real-Time Collaboration.}
+  Allow multiple users to work on the same lawn design simultaneously
+  using WebSockets, similar to Google Docs --- particularly useful for
+  families or student groups sharing a project.
+
+  \item \textbf{Weather API Integration.}
+  Connect the maintenance scheduler to a weather API so watering reminders
+  are automatically skipped when rainfall is forecast, reducing
+  unnecessary watering and making the scheduler genuinely intelligent.
+
+  \item \textbf{Plant Nursery API Integration.}
+  Link the plant catalog to real nursery or garden centre APIs so users
+  can see live availability and prices in their local area, and purchase
+  plants directly from within the application.
+
+  \item \textbf{PDF Export.}
+  Allow users to export their completed lawn design, plant list, and cost
+  estimate as a formatted PDF, making it easy to share the plan with a
+  contractor, nursery, or family member.
+
+  \item \textbf{Augmented Reality Preview.}
+  Let users point their phone camera at their actual lawn and see the
+  planned design overlaid on the real space, making it far easier to
+  judge whether a design works before buying any plants.
+
+  \item \textbf{AI-Powered Maintenance Schedule Generation.}
+  Use the Groq AI to analyse the user's plant list and automatically
+  generate a full personalised maintenance schedule, removing the need
+  for manual task creation --- a natural extension, since the model
+  already has access to the plant catalog and user climate zone.
+
+  \item \textbf{Community Gallery.}
+  Allow users to make their completed lawn designs public and browse a
+  gallery of other users' designs for inspiration, with a rating and
+  comment system to surface the most popular ones.
+
+\end{enumerate}
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section*{References}
+\addcontentsline{toc}{section}{References}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.2em]
+
+  \item IEEE, \textit{IEEE Standard for Software Project Management Plans},
+        IEEE Std 1058-1998, Institute of Electrical and Electronics
+        Engineers, 1998.
+
+  \item IEEE, \textit{IEEE Recommended Practice for Software Requirements
+        Specifications}, IEEE Std 830-1998, Institute of Electrical and
+        Electronics Engineers, 1998.
+
+  \item IEEE, \textit{IEEE Standard for Information Technology --- Systems
+        Design --- Software Design Descriptions}, IEEE Std 1016-2009,
+        Institute of Electrical and Electronics Engineers, 2009.
+
+  \item IEEE, \textit{IEEE Standard for Software and System Test
+        Documentation}, IEEE Std 829-2008, Institute of Electrical and
+        Electronics Engineers, 2008.
+
+  \item I. Sommerville, \textit{Software Engineering}, 10th ed. Boston,
+        MA: Pearson, 2015.
+
+  \item R. T. Fielding, ``Architectural Styles and the Design of
+        Network-based Software Architectures,'' Ph.D. dissertation,
+        University of California, Irvine, 2000.
+
+  \item P. Sadalage and M. Fowler, \textit{NoSQL Distilled: A Brief Guide
+        to the Emerging World of Polyglot Persistence}. Boston, MA:
+        Addison-Wesley, 2012.
+
+  \item M. Jones, J. Bradley, and N. Sakimura, ``JSON Web Token (JWT),''
+        RFC 7519, Internet Engineering Task Force (IETF), May 2015.
+
+\end{enumerate}

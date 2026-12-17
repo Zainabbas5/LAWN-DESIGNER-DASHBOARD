@@ -1,0 +1,82 @@
+@startuml ch2_domain_model
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor black
+skinparam ClassFontColor black
+skinparam ClassFontSize 11
+skinparam ClassHeaderBackgroundColor white
+skinparam ClassStereotypeFontColor black
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam ArrowThickness 1
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam nodesep 40
+skinparam ranksep 60
+hide circle
+hide methods
+
+class User {
+  _id
+  name
+  email
+  password
+  location
+  climateZone
+  designStyle
+  createdAt
+}
+
+class Project {
+  _id
+  name
+  description
+  location
+  dimensions
+  status
+  totalCost
+  createdAt
+}
+
+class Plant {
+  _id
+  name
+  scientificName
+  category
+  sunRequirement
+  waterNeeds
+  climateZones
+  size
+  costPerUnit
+  maintenanceLevel
+}
+
+class Estimate {
+  _id
+  lineItems
+  subtotal
+  laborCost
+  totalCost
+  notes
+}
+
+class MaintenanceTask {
+  _id
+  title
+  category
+  frequency
+  nextDueDate
+  lastCompletedDate
+  isCompleted
+  priority
+}
+
+User "1" --> "0..*" Project : creates
+User "1" --> "0..*" MaintenanceTask : owns
+User "1" --> "0..*" Estimate : has
+Project "1" --> "0..1" Estimate : has
+Project "1" --> "0..*" MaintenanceTask : includes
+Project "0..*" --> "0..*" Plant : references
+@enduml

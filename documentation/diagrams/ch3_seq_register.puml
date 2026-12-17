@@ -1,0 +1,38 @@
+@startuml ch3_seq_register
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupFontColor black
+hide footbox
+
+[o-> ":controller" : signup(email, uname, pass, confirmPass)
+activate ":controller"
+":controller" -> ":signup" : signup(email, uname, pass, confirmPass)
+activate ":signup"
+
+alt valid
+  ":signup" -> ":Database" : signup(email, uname, pass, confirmPass)
+  activate ":Database"
+  ":Database" --> ":signup" : Signup Successfully
+  deactivate ":Database"
+  ":signup" --> ":controller" : Signedup Successfully
+  [o<-- ":controller" : token + user object
+else
+  ":Database" --> ":signup" : password not matched/ user exist
+  ":signup" --> ":controller" : password not matched/ user exist (Message)
+  [o<-- ":controller" : error message
+end
+deactivate ":signup"
+deactivate ":controller"
+@enduml

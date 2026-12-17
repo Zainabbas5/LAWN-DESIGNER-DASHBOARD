@@ -1,0 +1,40 @@
+@startuml ch3_seq_recommendations
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : getRecommended()
+activate ":controller"
+":controller" -> ":Plant" : getRecommended(userClimateZone)
+activate ":Plant"
+
+alt plants found for zone
+  ":Plant" -> ":Database" : find plants matching climate zone
+  activate ":Database"
+  ":Database" --> ":Plant" : matching plants
+  deactivate ":Database"
+  ":Plant" --> ":controller" : recommended plants
+  [o<-- ":controller" : up to 12 recommended plants
+else no plants for zone
+  ":Plant" -> ":Database" : find cheapest plants overall
+  activate ":Database"
+  ":Database" --> ":Plant" : fallback plants
+  deactivate ":Database"
+  ":Plant" --> ":controller" : fallback plants
+  [o<-- ":controller" : up to 12 plants
+end
+deactivate ":Plant"
+deactivate ":controller"
+@enduml

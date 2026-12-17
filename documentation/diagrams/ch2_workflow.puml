@@ -1,0 +1,35 @@
+@startuml ch2_workflow
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam ActivityBackgroundColor white
+skinparam ActivityBorderColor black
+skinparam ActivityFontColor black
+skinparam ActivityFontSize 11
+skinparam ActivityDiamondBackgroundColor white
+skinparam ActivityDiamondBorderColor black
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+
+start
+:Register or log in;
+:View dashboard overview;
+:Create a new lawn project\n(name, dimensions, location);
+
+if (Design manually or\nwith AI assistance?) then (AI-assisted)
+  :Select garden style and budget;
+  :Generate AI design;
+  :Review and adjust\ngenerated layout;
+else (manual)
+  :Drag and drop elements\non the 2D canvas;
+endif
+
+:Preview design in 3D;
+:Save canvas design;
+:Browse plant catalog\nfiltered by climate zone;
+:Build cost estimate\nwith line items;
+:Schedule maintenance tasks;
+:Track and complete\nupcoming tasks;
+:Log out;
+stop
+@enduml

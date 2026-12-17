@@ -1,0 +1,41 @@
+@startuml ch3_architecture
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor black
+skinparam rectangleFontColor black
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam packageFontColor black
+skinparam packageBorderColor black
+skinparam packageBackgroundColor white
+skinparam ArrowThickness 1
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam nodesep 70
+skinparam ranksep 110
+
+package "Client Tier\n(Browser)" as ClientTier {
+  rectangle "React 19 Single-Page Application\n\n- Pages: Dashboard, Projects, Designer,\n  Plants, Estimator, Maintenance, Profile\n- Zustand stores: authStore, projectStore\n- Axios request interceptor (attaches token)\n- react-konva 2D canvas / Three.js 3D preview" as Client
+}
+
+package "Application Tier\n(Node.js / Express)" as AppTier {
+  rectangle "REST API\n\n- protect authentication middleware (JWT)\n- Six route groups: auth, projects, plants,\n  estimates, AI, maintenance\n- Input validation and rate limiting" as API
+}
+
+package "Data Tier" as DataTier {
+  database "MongoDB\n\n- User, Project, Plant,\n  Estimate, MaintenanceTask\n  collections (Mongoose)" as DB
+}
+
+package "External Service Tier" as ExtTier {
+  cloud "Groq API\n\nllama-3.1-8b-instant\n(design generation,\nplant advice, chat)" as Groq
+}
+
+Client --> API : HTTPS / JSON\n(REST requests)
+API --> Client : JSON responses
+API --> DB : Mongoose queries
+DB --> API : Documents
+API --> Groq : Groq SDK\n(structured prompts)
+Groq --> API : JSON completions
+@enduml

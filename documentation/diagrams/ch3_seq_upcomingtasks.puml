@@ -1,0 +1,27 @@
+@startuml ch3_seq_upcomingtasks
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+hide footbox
+
+[o-> ":controller" : getUpcomingTasks()
+activate ":controller"
+":controller" -> ":MaintenanceTask" : getUpcoming()
+activate ":MaintenanceTask"
+":MaintenanceTask" -> ":Database" : find incomplete tasks due within 7 days
+activate ":Database"
+":Database" --> ":MaintenanceTask" : upcoming tasks sorted by due date
+deactivate ":Database"
+":MaintenanceTask" --> ":controller" : upcoming tasks list
+deactivate ":MaintenanceTask"
+[o<-- ":controller" : tasks due within 7 days
+deactivate ":controller"
+@enduml

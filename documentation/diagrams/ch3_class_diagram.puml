@@ -1,0 +1,128 @@
+@startuml ch3_class_diagram
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor black
+skinparam ClassFontColor black
+skinparam ClassFontSize 10
+skinparam ClassHeaderBackgroundColor white
+skinparam ArrowColor black
+skinparam ArrowFontColor black
+skinparam ArrowFontSize 10
+skinparam ArrowThickness 1
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam nodesep 40
+skinparam ranksep 70
+skinparam classAttributeIconSize 0
+hide circle
+
+class User {
+  + _id : String
+  + name : String
+  + email : String
+  + password : String
+  + location : String
+  + climateZone : String
+  + designStyle : String
+  + avatar : String
+  + createdAt : DateTime
+  + updatedAt : DateTime
+  --
+  + register(name, email, password, location, climateZone)
+  + login(email, password)
+  + matchPassword(enteredPassword)
+  + updateProfile(name, location, climateZone, designStyle)
+  + changePassword(currentPassword, newPassword)
+  + deleteAccount()
+}
+
+class Project {
+  + _id : String
+  + user : ObjectId
+  + name : String
+  + description : String
+  + location : String
+  + dimensions : Object
+  + status : String
+  + designJSON : Object
+  + thumbnail : String
+  + totalCost : Number
+  + plantsList : ObjectId[]
+  + createdAt : DateTime
+  + updatedAt : DateTime
+  --
+  + createProject(name, description, location, dimensions)
+  + updateProject(data)
+  + deleteProject()
+  + duplicateProject()
+  + saveDesign(designJSON, thumbnail)
+  + generateAIDesign(style, budget)
+}
+
+class Plant {
+  + _id : String
+  + name : String
+  + scientificName : String
+  + category : String
+  + description : String
+  + image : String
+  + sunRequirement : String
+  + waterNeeds : String
+  + climateZones : String[]
+  + size : String
+  + costPerUnit : Number
+  + maintenanceLevel : String
+  + tags : String[]
+  + canvasIcon : String
+  + color : String
+  --
+  + getPlants(filters)
+  + getPlant(id)
+  + getRecommended(climateZone, budget)
+}
+
+class Estimate {
+  + _id : String
+  + project : ObjectId
+  + user : ObjectId
+  + lineItems : LineItem[]
+  + subtotal : Number
+  + laborCost : Number
+  + totalCost : Number
+  + notes : String
+  + createdAt : DateTime
+  + updatedAt : DateTime
+  --
+  + saveEstimate(lineItems, notes)
+  + calculateLaborCost()
+}
+
+class MaintenanceTask {
+  + _id : String
+  + project : ObjectId
+  + user : ObjectId
+  + title : String
+  + category : String
+  + frequency : String
+  + nextDueDate : Date
+  + lastCompletedDate : Date
+  + notes : String
+  + isCompleted : Boolean
+  + priority : String
+  + createdAt : DateTime
+  + updatedAt : DateTime
+  --
+  + createTask(title, category, frequency, nextDueDate)
+  + completeTask()
+  + getUpcoming()
+}
+
+User "1" --> "0..*" Project : creates
+User "1" --> "0..*" Estimate : has
+User "1" --> "0..*" MaintenanceTask : owns
+Project "1" --> "0..1" Estimate : has
+Project "1" --> "0..*" MaintenanceTask : includes
+Project "0..*" --> "0..*" Plant : references
+@enduml

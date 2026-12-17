@@ -1,0 +1,35 @@
+@startuml ch3_seq_estimate
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+hide footbox
+
+[o-> ":controller" : saveEstimate(projectId,lineItems,notes)
+activate ":controller"
+":controller" -> ":Estimate" : saveEstimate(projectId,lineItems,notes)
+activate ":Estimate"
+":Estimate" -> ":Database" : createOrUpdate(subtotal,laborCost,totalCost)
+activate ":Database"
+":Database" --> ":Estimate" : estimate saved successfully
+deactivate ":Database"
+":Estimate" --> ":controller" : estimate saved successfully
+deactivate ":Estimate"
+":controller" -> ":Project" : update(totalCost)
+activate ":Project"
+":Project" -> ":Database" : update(totalCost)
+activate ":Database"
+":Database" --> ":Project" : project total cost updated
+deactivate ":Database"
+":Project" --> ":controller" : project total cost updated
+deactivate ":Project"
+[o<-- ":controller" : estimate saved successfully
+deactivate ":controller"
+@enduml

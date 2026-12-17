@@ -1,0 +1,1319 @@
+\chapter{Implementation and Testing}
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section{Implementation}
+
+\subsection{Introduction}
+
+The Lawn Designer Dashboard is a web-based application built on the MERN
+stack: MongoDB as the document database, Express as the HTTP framework,
+React as the frontend library, and Node.js as the server runtime.  The
+backend follows the MVC pattern, with routes directing requests to
+controllers that interact with Mongoose models, while the frontend is a
+single-page application that communicates with the backend exclusively
+through a REST~API, with no server-side rendering.  Development followed
+an iterative approach, building, testing, and integrating individual
+modules one at a time rather than attempting to deliver the entire system
+at once.
+
+\subsection{Development Approach}
+
+The project was completed in five iterations, each producing a working and
+testable version of the system before the next iteration began.
+
+\textbf{Iteration~1 (Weeks~1--2): Requirements and architecture.}
+The first iteration focused on scope rather than code: functional and
+non-functional requirements were identified, the technology stack
+selected, and the five Mongoose schemas designed in detail.  By its end, a
+basic Express server was running with a Mongoose connection to MongoDB,
+giving a confirmed foundation for later work.
+
+\textbf{Iteration~2 (Weeks~3--5): Authentication and projects.}
+User registration and login were implemented with JWT for token generation
+and bcryptjs for password hashing, alongside the project CRUD~API and its
+corresponding React pages (dashboard, project list, project detail).  The
+Zustand \texttt{authStore} and \texttt{projectStore} were set up at this
+stage, together with the Axios request interceptor that automatically
+attaches the JWT \texttt{Bearer} token to every outgoing call.
+
+\textbf{Iteration~3 (Weeks~6--8): Canvas designer and plant catalog.}
+The 2D canvas designer was built with react-konva, supporting drag-and-drop
+placement, selection, repositioning, undo, and design saving to the
+project's \texttt{designJSON} field.  The plant database was seeded with
+35~entries across seven categories, the plant API implemented with full
+filter support by category, sun requirement, water needs, climate zone,
+and size, and the climate-based recommendations panel added.
+
+\textbf{Iteration~4 (Weeks~9--11): AI integration and cost estimator.}
+The Groq API was integrated for two features --- AI-assisted design
+generation and a conversational plant-care chat assistant --- sharing a
+per-user in-memory rate limiter and a JSON-retry mechanism that
+automatically corrects malformed responses.  The cost estimator was also
+built this iteration, with its itemised line-item table and automatic
+20\% labour charge calculated server-side.
+
+\textbf{Iteration~5 (Weeks~12--14): Maintenance, 3D view, and testing.}
+The maintenance scheduler was added, including frequency-based due-date
+advancement on task completion, along with the 3D preview, profile
+editing, password change, project duplication, and account deletion,
+before a full manual test pass closed out the iteration.
+
+\subsection{Front-End Design}
+
+The frontend is a React~19 single-page application built with Vite and
+styled with Tailwind CSS in an emerald colour palette matching the
+application's branding.  React Router~v7 handles client-side navigation
+with a \texttt{ProtectedRoute} wrapper redirecting unauthenticated users to
+the login page, and global state is managed by two Zustand stores ---
+\texttt{authStore} for the authenticated user and JWT token,
+\texttt{projectStore} for the project list and statistics --- with an
+Axios interceptor reading the token from \texttt{localStorage} and
+attaching it as a \texttt{Bearer} header on every call.  User feedback
+comes through react-hot-toast notifications for both success and error
+states.  The 2D canvas is rendered with react-konva on a fixed
+\texttt{860\,px\,×\,620\,px} stage, and a toggle switch replaces it with a
+Three.js 3D scene rendering the same elements as coloured meshes on a flat
+ground plane with orbit controls.
+
+The application has eight main pages:
+
+\begin{enumerate}
+  \item \textbf{Dashboard} --- overview statistics and the three most recently
+        updated projects
+  \item \textbf{Projects} --- full project list with create, duplicate, and
+        delete actions
+  \item \textbf{Project Detail} --- single project view with status, dimensions,
+        and navigation links
+  \item \textbf{Designer (2D + 3D)} --- full-screen canvas with element palette,
+        AI generation modal, and 3D preview toggle
+  \item \textbf{Plants} --- browseable and filterable plant catalog with
+        recommendations panel
+  \item \textbf{Estimator} --- project-linked cost estimator with line items
+        and automatic labour calculation
+  \item \textbf{Maintenance} --- task list with due-date advancement and
+        upcoming-task summary cards
+  \item \textbf{Profile} --- edit name, location, climate zone, design style,
+        and change or delete account
+\end{enumerate}
+
+\subsection{APIs and Libraries Used}
+
+The table below lists every major package used in the project with
+exact version numbers taken from the \texttt{backend/package.json} and
+\texttt{frontend/package.json} files.
+
+\begin{longtable}{|L{1.8cm}|L{3.4cm}|C{1.9cm}|L{7.0cm}|}
+\caption{APIs and Libraries Used}
+\label{tab:ch4-libs}\\
+\hline
+\textbf{Layer} &
+\textbf{Technology} &
+\textbf{Version} &
+\textbf{Purpose} \\
+\hline
+\endfirsthead
+\multicolumn{4}{l}{\small\textit{Table~\thetable\ --- continued from previous page}} \\[2pt]
+\hline
+\textbf{Layer} &
+\textbf{Technology} &
+\textbf{Version} &
+\textbf{Purpose} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+%%── Frontend
+\rowcolor{tblalt}
+Frontend & React & \^{}19.2.6 & Core UI library; all pages and components are functional React components \\
+\hline
+\rowcolor{tblalt}
+Frontend & React DOM & \^{}19.2.6 & Renders the React component tree into the browser DOM \\
+\hline
+\rowcolor{tblalt}
+Frontend & Vite & \^{}8.0.12 & Build tool and development server with hot-module replacement \\
+\hline
+\rowcolor{tblalt}
+Frontend & Tailwind CSS & \^{}3.4.19 & Utility-first CSS framework providing the emerald colour palette and responsive layout \\
+\hline
+\rowcolor{tblalt}
+Frontend & React Router DOM & \^{}7.16.0 & Client-side SPA routing; \texttt{ProtectedRoute} component guards authenticated pages \\
+\hline
+\rowcolor{tblalt}
+Frontend & Zustand & \^{}5.0.14 & Lightweight global state management for \texttt{authStore} and \texttt{projectStore} \\
+\hline
+\rowcolor{tblalt}
+Frontend & Axios & \^{}1.17.0 & HTTP client; request interceptor automatically attaches the JWT Bearer token \\
+\hline
+\rowcolor{tblalt}
+Frontend & react-konva & \^{}19.2.4 & Declarative Konva.js bindings for the 2D drag-and-drop design canvas \\
+\hline
+\rowcolor{tblalt}
+Frontend & konva & \^{}10.3.0 & Underlying Konva.js canvas library required by react-konva \\
+\hline
+\rowcolor{tblalt}
+Frontend & Three.js & \^{}0.184.0 & 3D graphics engine for the lawn preview mode \\
+\hline
+\rowcolor{tblalt}
+Frontend & @react-three/fiber & \^{}9.6.1 & React renderer for Three.js scenes \\
+\hline
+\rowcolor{tblalt}
+Frontend & @react-three/drei & \^{}10.7.7 & Helper abstractions: OrbitControls, lighting, and geometry utilities \\
+\hline
+\rowcolor{tblalt}
+Frontend & react-hot-toast & \^{}2.6.0 & Toast notifications for success, warning, and error feedback \\
+\hline
+\rowcolor{tblalt}
+Frontend & lucide-react & \^{}1.17.0 & Consistent SVG icon set used across all pages \\
+\hline
+%%── Backend
+\rowcolor{tblalt}
+Backend & Node.js & 18+ & Server-side JavaScript runtime \\
+\hline
+\rowcolor{tblalt}
+Backend & Express & \^{}4.18.2 & HTTP framework defining the six API route groups \\
+\hline
+\rowcolor{tblalt}
+Backend & MongoDB & -- & NoSQL document database storing all application data \\
+\hline
+\rowcolor{tblalt}
+Backend & Mongoose & \^{}8.0.3 & ODM for MongoDB; enforces schemas for all five data models \\
+\hline
+\rowcolor{tblalt}
+Backend & jsonwebtoken & \^{}9.0.2 & Signs JWT access tokens on login and verifies them in \texttt{protect} middleware \\
+\hline
+\rowcolor{tblalt}
+Backend & bcryptjs & \^{}2.4.3 & Password hashing via a Mongoose pre-save hook using salt factor~12 \\
+\hline
+\rowcolor{tblalt}
+Backend & Groq SDK & \^{}1.2.1 & Official API client for Groq; used with model \texttt{llama-3.1-8b-instant} \\
+\hline
+\rowcolor{tblalt}
+Backend & express-validator & \^{}7.0.1 & Declarative body validation and sanitisation on auth and project routes \\
+\hline
+\rowcolor{tblalt}
+Backend & express-rate-limit & \^{}8.5.2 & Rate limiting: 10 req / 15 min on login, 5 req / hour on registration \\
+\hline
+\rowcolor{tblalt}
+Backend & helmet & \^{}8.2.0 & Sets security HTTP response headers including CSP and HSTS \\
+\hline
+\rowcolor{tblalt}
+Backend & cors & \^{}2.8.5 & Cross-Origin Resource Sharing; allows requests from \texttt{http://localhost:5173} \\
+\hline
+\rowcolor{tblalt}
+Backend & morgan & \^{}1.11.0 & HTTP request logging in development mode \\
+\hline
+\rowcolor{tblalt}
+Backend & dotenv & \^{}16.4.5 & Loads environment variables from \texttt{.env} at server startup \\
+\hline
+%%── Dev Tools
+\rowcolor{tblalt}
+Dev Tools & nodemon & \^{}3.0.2 & Auto-restarts the Node.js server on file changes during development \\
+\hline
+\rowcolor{tblalt}
+Dev Tools & ESLint & \^{}10.3.0 & Linter enforcing code style and catching common mistakes \\
+\hline
+\rowcolor{tblalt}
+Dev Tools & PostCSS & \^{}8.5.15 & CSS processing pipeline for Tailwind CSS \\
+\hline
+\rowcolor{tblalt}
+Dev Tools & Autoprefixer & \^{}10.5.0 & Adds vendor prefixes to compiled CSS for browser compatibility \\
+\hline
+\end{longtable}
+
+\subsection{Database Design}
+
+MongoDB was chosen because the application's data naturally fits a
+document model: a project's canvas layout is an arbitrary nested JSON
+object, and plant catalog entries vary in which climate zones and tags
+they carry.  All five collections are managed through Mongoose schemas
+enforcing field types, default values, and enum constraints before any
+document reaches the database, and compound indexes on the
+\texttt{MaintenanceTask} collection optimise the two most common queries
+--- tasks by user ordered by due date, and tasks filtered by user and
+project.
+
+\textbf{Users.}  The \texttt{users} collection stores one document per
+account, holding name, email (unique index), hashed password, location,
+\texttt{climateZone} (tropical, arid, temperate, continental, or polar),
+and \texttt{designStyle}.  The \texttt{climateZone} field is read by the
+plant recommendations endpoint and passed to the Groq prompt for
+climate-appropriate suggestions.
+
+\textbf{Projects.}  The \texttt{projects} collection stores the user's
+lawn projects, each referencing its owner via a \texttt{user} ObjectId;
+every query includes a \texttt{user: req.user.\_id} filter so users can
+never access each other's data.  Key fields are \texttt{dimensions} (width
+and height), \texttt{designJSON} (the full canvas state),
+\texttt{thumbnail} (a base64 PNG), \texttt{totalCost}, and
+\texttt{plantsList} (an array of Plant ObjectId references).
+
+\textbf{Plants.}  The \texttt{plants} collection holds 35~seeded entries
+across seven categories --- tree, shrub, flower, grass, groundcover,
+climber, water-plant --- each with sun requirement, water needs, suitable
+climate zones, size, cost per unit, maintenance level, and a canvas icon
+character; the \texttt{getPlants} controller filters server-side on any
+combination of these via query parameters.
+
+\textbf{Estimates.}  The \texttt{estimates} collection stores one cost
+estimate per project, enforced by the upsert pattern in
+\texttt{saveEstimate}, with an array of \texttt{lineItem} sub-documents
+(item name, category, quantity, unit cost, computed total), a subtotal, a
+labour cost (exactly 20\% of the subtotal, server-side), and the grand
+total.
+
+\textbf{MaintenanceTasks.}  The \texttt{maintenancetasks} collection
+stores recurring and one-time reminders, with title, category, frequency
+(daily, weekly, fortnightly, monthly, seasonal, one-time),
+\texttt{nextDueDate}, \texttt{lastCompletedDate}, \texttt{isCompleted}, and
+priority.  The \texttt{completeTask} controller advances
+\texttt{nextDueDate} automatically via the \texttt{FREQUENCY\_ADVANCE\_DAYS}
+lookup table for recurring tasks, or sets \texttt{isCompleted = true} for
+one-time ones.
+
+\subsection{AI Integration}
+
+AI functionality is provided by the Groq SDK using the
+\texttt{llama-3.1-8b-instant} model, with three endpoints implemented in
+\texttt{aiController.js} --- \texttt{generateDesign}, \texttt{plantAdvice},
+and \texttt{chat} --- all sharing the same per-user rate limiter and Groq
+client initialisation pattern.
+
+The per-user rate limiter is an in-memory \texttt{Map} keyed by user ID,
+each entry storing a request count and a \texttt{resetAt} timestamp.  On
+every AI request, \texttt{checkRateLimit(userId)} resets the window if the
+current time has passed \texttt{resetAt}, and rejects the request with
+HTTP~429 once the count reaches \texttt{AI\_RATE\_LIMIT = 10}, returning
+\texttt{"AI rate limit reached. Try again in X minutes."} with \texttt{X}
+calculated from the remaining milliseconds.  The window is
+\texttt{AI\_RATE\_WINDOW = 3\,600\,000\,ms} (one hour), and since the state
+lives in memory rather than the database, it resets if the server
+restarts.
+
+The \texttt{generateDesign} endpoint reads the project's \texttt{dimensions}
+and the user's \texttt{climateZone} from the database, then builds a
+structured prompt asking the model to return a JSON array of lawn elements
+with real-world metre positions.  The \texttt{ELEMENT\_META} object defines
+all 21~element types (tree, shrub, flower, grass, rose, palm, pathway,
+pond, bench, fountain, fence, light, shed, patio, compost, gazebo, pool,
+pergola, birdbath, firepit, veggie), each with an icon, colour, and pixel
+size.
+
+\begin{sloppypar}
+Once the model responds, the \texttt{callGroq} helper strips any markdown
+code fences before calling \texttt{JSON.parse}, retrying once with a
+correction prompt if parsing fails and returning a 500 error if it fails
+again.  Valid elements are mapped from metre coordinates to canvas pixels
+using \texttt{GRID\_SIZE = 40}: \texttt{canvasX = 20 + x\_m × 40} and
+\texttt{canvasY = 20 + y\_m × 40}.
+\end{sloppypar}
+
+The \texttt{chat} endpoint accepts an incoming message and an optional
+history array, sanitised to keep only \texttt{user} and \texttt{assistant}
+roles and limited to the last ten turns before being sent to the Groq API
+with \texttt{temperature} \texttt{0.7} and \texttt{max\_tokens} \texttt{512}.
+The model is instructed to give concise, practical answers and politely
+redirect off-topic questions.
+
+The \texttt{plantAdvice} endpoint accepts a plant name plus optional
+climate zone, soil type, and sun availability, returning a structured JSON
+object with \texttt{careInstructions} (a 2--3 sentence summary),
+\texttt{wateringSchedule} (frequency and amount), \texttt{commonProblems}
+(up to three issues), and \texttt{companionPlants} (up to three
+suggestions).
+
+\subsection{Key Security Implementation}
+
+Passwords are never stored in plain text: a Mongoose pre-save hook on the
+\texttt{User} model calls \texttt{bcrypt.hash(this.password,~12)} before
+any document reaches the database, running only when the
+\texttt{password} field has changed so profile updates do not accidentally
+re-hash an already-hashed value.  All protected routes pass through the
+\texttt{protect} middleware, which extracts the \texttt{Bearer} token from
+the \texttt{Authorization} header, verifies it with \texttt{jwt.verify},
+and attaches the user object to \texttt{req.user}, rejecting any invalid
+token with HTTP~401 before it reaches a controller.  Input on the
+registration, login, and project-creation routes is validated and
+sanitised by \texttt{express-validator} rules in the route files, with a
+shared \texttt{validate} middleware returning a 422 with descriptive
+messages before the controller runs.  Route-level rate limiting via
+\texttt{express-rate-limit} caps login at 10~requests per 15~minutes and
+registration at 5~per hour to slow brute-force attempts, and the
+\texttt{helmet} middleware, mounted at the top of the Express stack, sets
+security-relevant headers including Content-Security-Policy and
+Strict-Transport-Security.
+
+%%─────────────────────────────────────────────────────────────────────────────
+\section{Testing}
+
+\subsection{Introduction}
+
+Testing for the Lawn Designer Dashboard was carried out as manual
+black-box testing through the web interface and, where appropriate,
+directly against the REST~API using a browser and HTTP client.  Each
+feature was tested as it was completed during development, with edge
+cases verified immediately after the relevant code was written, and the
+test cases documented here represent the final verification pass
+conducted in iteration~5 across all twenty features.  All tests ran
+against the locally hosted development environment (frontend at
+\texttt{http://localhost:5173}, backend at \texttt{http://localhost:5000}).
+
+\subsection{Test Plan}
+
+\subsubsection{Features not to be Tested}
+
+The following areas were intentionally excluded from this test pass:
+
+\begin{itemize}
+  \item Load and stress testing (concurrent users, high request volume),
+        since the application is a single-instance solo project with no
+        production traffic to model.
+  \item Cross-browser and cross-device compatibility testing beyond the
+        primary development browser, as the frontend uses only standard
+        React and CSS features with no browser-specific code.
+  \item The accuracy or quality of the Groq language model's generated
+        content, since the model's output is a third-party service and not
+        part of the implemented codebase; only the integration around it
+        (rate limiting, JSON parsing, retry logic) was tested.
+  \item Penetration testing or formal security auditing, beyond confirming
+        that the documented security controls (hashing, JWT, rate limiting,
+        input validation) are present and functioning.
+\end{itemize}
+
+\subsubsection{Testing Tools and Environment}
+
+\begin{itemize}
+  \item \textbf{Browser and HTTP client:} manual testing through the web
+        interface in a modern desktop browser, with Postman used to send
+        requests directly to the REST~API where needed.
+  \item \textbf{Backend:} Node.js~18, running locally with nodemon for
+        automatic restarts during testing.
+  \item \textbf{Database:} a local MongoDB instance seeded with the
+        35-plant catalog and test accounts created during the test pass.
+  \item \textbf{Frontend:} the Vite development server, served over
+        \texttt{http://localhost:5173} with the backend at
+        \texttt{http://localhost:5000}.
+\end{itemize}
+
+\subsection{Features For Testing}
+
+\begin{enumerate}
+  \item User Registration
+  \item User Login
+  \item Login with Incorrect Password
+  \item Create Project (Valid Input)
+  \item Create Project (Validation Failure)
+  \item Open 2D Canvas Designer
+  \item Save Canvas Design
+  \item Generate AI Design
+  \item AI Design Rate Limit
+  \item Browse Plants with Filters
+  \item Get Climate-Based Plant Recommendations
+  \item Create and Save Cost Estimate
+  \item Verify Automatic Labour Calculation
+  \item Create Maintenance Task
+  \item Mark Recurring Task Complete
+  \item Mark One-Time Task Complete
+  \item View Upcoming Tasks
+  \item Update User Profile
+  \item Change Password
+  \item Access Protected Route Without Token
+\end{enumerate}
+
+\subsection{Test Cases}
+
+%%──────────────────────────── T1
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T1 --- User Registration}
+\label{tab:tc1}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T1 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a new user can register with valid credentials and receive a JWT token \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Application running; no existing account with the test email address \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the registration page
+  \item Enter name ``Test User'', email test@example.com, password password123, location ``Islamabad'', climate zone ``temperate''
+  \item Click the Register button
+  \item Observe the response and redirect behaviour
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & A success message is shown and the user is logged in; the user is redirected to the dashboard \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The registration was submitted. The system created the user document and the pre-save hook hashed the password with bcrypt (salt~12). JWT generated and returned. Token stored in browser storage. User redirected to the dashboard and dashboard stats loaded correctly. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T2
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T2 --- User Login}
+\label{tab:tc2}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T2 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a registered user can log in with correct credentials \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Account registered in T1 exists in the database \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the login page
+  \item Enter email test@example.com and password password123
+  \item Click the Login button
+  \item Observe the redirect and loaded page
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The login succeeds and the dashboard opens \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The login request was processed. The system found the user, password verification compared the submitted password against the stored hash and returned true. JWT generated and returned. Token stored in browser storage, user object set in the authentication state store, redirect to the dashboard completed successfully. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T3
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T3 --- Login with Incorrect Password}
+\label{tab:tc3}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T3 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that login with a wrong password is rejected with the correct error message \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Account registered in T1 exists in the database \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the login page
+  \item Enter email test@example.com and password wrongpassword
+  \item Click the Login button
+  \item Observe the error response
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & An error message is shown and access is denied \\
+\hline
+\rowcolor{tblalt}
+Actual Result & An error message was displayed: ``Invalid email or password''. Password verification returned false and the early return with status 401 was triggered. No token was generated or stored. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T4
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T4 --- Create Project (Valid Input)}
+\label{tab:tc4}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T4 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a logged-in user can create a new project with valid data \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User is logged in with a valid JWT token \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the projects page and click Create Project
+  \item Enter name ``My Front Garden'', width 12, height 8, status ``planning''
+  \item Submit the form
+  \item Observe the redirect and project detail page
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The project is created and appears in the project list; the user is redirected to the project detail page \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Project creation request sent with valid body. Server-side validation checks passed. The project creation controller stored the document linked to the authenticated user's identifier with the specified dimensions (12~×~8). The action completed successfully. Project appeared in the list and the detail page loaded correctly. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T5
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T5 --- Create Project (Validation Failure)}
+\label{tab:tc5}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T5 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that project creation is rejected when the name is too short and a dimension exceeds the maximum \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User is logged in with a valid JWT token \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the projects page and click Create Project
+  \item Enter a project name of exactly 1 character (e.g.\ ``A'')
+  \item Enter width 600 (exceeds the maximum of 500)
+  \item Submit the form
+  \item Observe the validation error messages
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Validation error messages are displayed for the invalid fields \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Input validation rules in the projects route ran before the controller. Two validation errors returned: ``Project name must be 2--100 characters'' for the name field and ``Width must be a number between 1 and 500'' for the width field. Validation errors were shown. No record was created. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T6
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T6 --- Open 2D Canvas Designer}
+\label{tab:tc6}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T6 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the designer page loads and elements can be placed on the canvas \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Project created in T4 exists; user is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the designer page for the project created in T4
+  \item Verify the react-konva canvas renders correctly
+  \item Drag a ``Tree'' element from the side palette onto the canvas
+  \item Observe the element's placement on the canvas
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Canvas renders at 860\,px × 620\,px; dragged element appears at the drop position snapped to the grid \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Designer page loaded. A request was sent to the project to load the canvas layout. The react-konva stage rendered at 860\,px × 620\,px with a grid overlay. The Tree element was dragged from the palette and placed on the canvas, snapping to the nearest 40-pixel grid interval. Element appeared with the correct icon and colour from the element metadata. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T7
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T7 --- Save Canvas Design}
+\label{tab:tc7}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T7 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the canvas state is saved to the project and persists after a page reload \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Designer open from T6 with at least one element placed on the canvas \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Click the Save Design button
+  \item Observe the success toast notification
+  \item Reload the designer page
+  \item Verify the element placed in T6 is still present
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The canvas layout is saved successfully, along with the thumbnail; elements persist after reload \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Save button triggered the save request with the serialised canvas layout and base64 PNG thumbnail. The save design controller performed a database update with the new values. Success toast appeared. On reload the canvas was rebuilt from the persisted canvas layout and the tree element was present at the same position. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T8
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T8 --- Generate AI Design}
+\label{tab:tc8}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T8 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the AI design generator sends a request to Groq and populates the canvas with the returned elements \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User is logged in; project from T4 is open in the designer; fewer than 10 AI requests made in the current hour \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Click the Generate AI Design button in the designer
+  \item Select style ``cottage garden'' and enter budget 500
+  \item Click Generate
+  \item Observe the canvas after the request completes
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & AI elements placed on canvas; positions derived from metre coordinates multiplied by the 40-pixel grid size \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The AI design request was sent. Rate limit check passed. Groq API called using the llama-3.1-8b-instant model. JSON response received, markdown fences stripped by the Groq helper, elements array parsed successfully. Each element's metre coordinates were converted to canvas pixels using the 40-pixel grid size. Canvas populated with the generated elements, each rendered with the correct icon and colour from the element metadata. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T9
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T9 --- AI Design Rate Limit}
+\label{tab:tc9}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T9 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the per-user AI rate limiter blocks requests after the limit is reached \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User has already made 10 AI design requests within the current one-hour window, exhausting the in-memory rate limit entry for their user ID \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Open the Generate AI Design modal
+  \item Submit another generation request
+  \item Observe the response
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & A rate limit message is displayed with the remaining minutes \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The system found that the user had already made 10 AI requests in the current hour. A retry-after time was included in the response. Message displayed: ``AI rate limit reached. Try again in X minutes.'' No Groq API call was made. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T10
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T10 --- Browse Plants with Filters}
+\label{tab:tc10}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T10 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that plants can be filtered by climate zone and water needs simultaneously \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & 35~plants seeded in the database; user is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the plant catalog page
+  \item Select climate zone ``arid'' from the filter panel
+  \item Select water needs ``low''
+  \item Observe the filtered plant list
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Only plants whose climate zones include ``arid'' and whose water needs are ``low'' are returned \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The plant catalog was filtered with both filters applied. The plant catalog controller built the database filter with both conditions and returned only matching plants. The displayed list contained only plants appropriate for arid, low-water conditions. Total plant count reduced from 35 as expected. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T11
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T11 --- Climate-Based Plant Recommendations}
+\label{tab:tc11}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T11 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the recommendations panel returns plants matching the logged-in user's climate zone \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User account has climate zone set to ``temperate''; user is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the plant catalog page
+  \item Observe the recommendations panel
+  \item Verify the displayed plants are suitable for the temperate zone
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The system returns plants that are suitable for the user's climate zone (``temperate'') \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The recommendations feature was used. The recommendations controller read the user's climate zone (``temperate'') from the JWT-attached user object, filtered plants by that zone sorted by cost per unit ascending, and returned up to 12 results. All displayed plants listed ``temperate'' in their climate zones. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T12
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T12 --- Create and Save Cost Estimate}
+\label{tab:tc12}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T12 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a cost estimate with three line items is saved correctly with the expected totals \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Project from T4 exists; user is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the estimator page for the project from T4
+  \item Add line item: ``Oak Tree'', qty~2, unit cost \$45.00
+  \item Add line item: ``Lavender'', qty~5, unit cost \$12.00
+  \item Add line item: ``Gravel Path'', qty~1, unit cost \$150.00
+  \item Click Save Estimate and observe the calculated totals
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & subtotal \$300.00; labour cost \$60.00; grand total \$360.00; estimate persisted and project grand total updated \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The estimate was submitted. The system recalculated: subtotal = (2~×~\$45) + (5~×~\$12) + (1~×~\$150) = \$90 + \$60 + \$150 = \$300.00. Labour cost calculated as 20\% of \$300.00 = \$60.00. Grand total = \$300.00 + \$60.00 = \$360.00. The estimate was saved. The project total cost was also updated with the grand total of \$360.00. All values confirmed in the returned estimate document. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T13
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T13 --- Verify Automatic Labour Calculation}
+\label{tab:tc13}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T13 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the 20\% labour charge is calculated server-side and cannot be manipulated by the client \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Estimate saved in T12 (\$300.00 subtotal) \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Inspect the estimate saved in T12
+  \item Confirm the labour cost value in the server response
+  \item Confirm the grand total value in the server response
+  \item Verify that the client-side display matches the server-returned values, not a local calculation
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Labour cost = \$60.00 (exactly 20\% of \$300.00, rounded to two decimal places); computed server-side by the estimate controller \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Server response contained a labour cost of \$60.00 and a grand total of \$360.00. The estimate controller computed both values from the submitted line items; any client-submitted labour cost was ignored entirely, as the server recalculates from the line items independently. The 20\% calculation was confirmed to originate in the estimate controller. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T14
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T14 --- Create Maintenance Task}
+\label{tab:tc14}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T14 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a maintenance task can be created and is associated with the correct project \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Project from T4 exists; user is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the maintenance page
+  \item Click Add Task and select the project from T4
+  \item Enter title ``Water rose bushes'', category ``watering'', frequency ``weekly'', due date 2026-01-26, priority ``medium''
+  \item Save the task and observe the task list
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The maintenance task is created successfully, with the user and project references set \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The new task was submitted. The task creation controller validated the title and project fields, then created the task document linked to the authenticated user's identifier, with frequency ``weekly'', next due date 2026-01-26, and completion status false. The task appeared in the maintenance list with the correct project name populated from the project reference. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T15
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T15 --- Mark Recurring Task Complete}
+\label{tab:tc15}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T15 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that completing a recurring weekly task advances the due date by 7 days and keeps the task active \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & Recurring weekly task ``Water rose bushes'' created in T14 with next due date 2026-01-26 and frequency ``weekly'' \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the maintenance page
+  \item Locate the task ``Water rose bushes''
+  \item Click the Complete button for the task
+  \item Observe the updated next due date and completion status
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Next due date advances to 2026-02-02 (+7 days); completion status remains false; task stays in the active list \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The task was marked as complete. The completion controller read the frequency (``weekly''), applied the weekly advance of 7 days, set the last completed date to the current timestamp, and advanced the next due date to 2026-02-02. Completion status remained false. Task remained visible in the maintenance list with the updated due date. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T16
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T16 --- Mark One-Time Task Complete}
+\label{tab:tc16}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T16 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that completing a one-time task sets it as permanently completed without advancing a due date \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & One-time task ``Prepare soil for spring planting'' created with frequency ``one-time'' \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the maintenance page
+  \item Locate the task ``Prepare soil for spring planting''
+  \item Click the Complete button
+  \item Observe the completion status and task visibility
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Completion status set to true; next due date not changed; task remains in the list as a historical record \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The task was marked as complete. The completion controller detected one-time frequency and marked the task as permanently completed, setting the last completed date to the current timestamp. The next due date was not modified. Task remained in the list with a completed visual state, serving as a historical record. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T17
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T17 --- View Upcoming Tasks}
+\label{tab:tc17}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T17 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that the upcoming tasks endpoint returns only incomplete tasks due within the next 7 days \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & At least one incomplete task with a next due date within 7 days of today exists; at least one task with a due date more than 7 days away also exists \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the maintenance page
+  \item Observe the upcoming task summary cards at the top of the page
+  \item Verify that tasks due beyond the 7-day window are not shown in the upcoming section
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Only incomplete tasks with a next due date within the next 7 days (at 23:59:59) are returned \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The upcoming tasks view was opened. The upcoming tasks controller calculated the cutoff as today + 7 days at 23:59:59.999. The database query returned only incomplete tasks due within the cutoff. Only tasks within the window appeared in the upcoming section; the task with a far-future due date was correctly excluded. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T18
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T18 --- Update User Profile}
+\label{tab:tc18}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T18 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a logged-in user can update their profile fields \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User is logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the profile page
+  \item Change location to ``Lahore'' and design style to ``modern''
+  \item Click Save Profile
+  \item Observe the success notification and updated values
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & The profile is updated and the new details are displayed \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The profile update was submitted with the new field values. The profile update controller updated the user document with validation enabled and returned the updated document with the password field excluded. The authentication state store was updated with the new values. Profile page displayed the new values and a success toast appeared. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T19
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T19 --- Change Password}
+\label{tab:tc19}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T19 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a user can change their password and subsequently log in with the new password \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & User is logged in with password password123 \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Navigate to the profile page and open the Change Password section
+  \item Enter current password password123 and new password newpass456
+  \item Submit and observe the success response
+  \item Log out, then log in with newpass456
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & Password updated; login with old password fails; login with new password succeeds \\
+\hline
+\rowcolor{tblalt}
+Actual Result & The password change was submitted. The password change controller verified the old password via password verification, then updated the user's password and saved the updated user record. The pre-save hook re-hashed the new password with bcrypt (salt~12). Subsequent login with password123 returned an access denied message. Login with newpass456 was successful. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}
+
+%%──────────────────────────── T20
+\begin{longtable}{|L{3.5cm}|L{11.0cm}|}
+\caption{Test Case T20 --- Access Protected Route Without Token}
+\label{tab:tc20}\\
+\hline
+\textbf{Field} &
+\textbf{Detail} \\
+\hline
+\endfirsthead
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+ID & T20 \\
+\hline
+\rowcolor{tblalt}
+Description & Verify that a request to a protected route without an Authorization header is rejected \\
+\hline
+\rowcolor{tblalt}
+Tester & User \\
+\hline
+\rowcolor{tblalt}
+Setup & No JWT token present; application not logged in \\
+\hline
+\rowcolor{tblalt}
+Instructions &
+\begin{enumerate}
+  \item Try to access the application without being logged in
+  \item Observe the response
+\end{enumerate} \\
+\hline
+\rowcolor{tblalt}
+Expected Results & An error message is shown and access is denied \\
+\hline
+\rowcolor{tblalt}
+Actual Result & Access was denied. The system detected no bearer token in the authorization header and returned the early response ``Not authorized, no token'' before the projects controller was ever called. \\
+\hline
+\rowcolor{tblalt}
+Status & Pass \\
+\hline
+\end{longtable}

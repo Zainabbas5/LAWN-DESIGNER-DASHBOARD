@@ -1,0 +1,35 @@
+@startuml ch3_seq_createproject
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam DefaultFontName Arial
+skinparam sequenceMessageAlign left
+skinparam SequenceArrowColor black
+skinparam SequenceArrowFontColor black
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceLifeLineBackgroundColor white
+skinparam ParticipantBackgroundColor white
+skinparam ParticipantBorderColor black
+skinparam ParticipantFontColor black
+skinparam SequenceGroupBackgroundColor white
+skinparam SequenceGroupBodyBackgroundColor white
+skinparam SequenceGroupBorderColor black
+hide footbox
+
+[o-> ":controller" : createProject(name,dimensions,description,status)
+activate ":controller"
+":controller" -> ":Project" : createProject(name,dimensions,description,status)
+activate ":Project"
+
+alt valid
+  ":Project" -> ":Database" : create(project)
+  activate ":Database"
+  ":Database" --> ":Project" : project saved
+  deactivate ":Database"
+  ":Project" --> ":controller" : project created successfully
+  [o<-- ":controller" : new project object
+else
+  [o<-- ":controller" : validation error message
+end
+deactivate ":Project"
+deactivate ":controller"
+@enduml

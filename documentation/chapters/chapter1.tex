@@ -1,0 +1,446 @@
+\chapter{Software Project Management Plan}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+
+Planning and maintaining a lawn is more involved than most people expect:
+choosing plants that will survive the local climate, arranging them on the
+available space, costing the project, and keeping up with watering, mowing,
+and fertilising throughout the year.  Homeowners typically juggle several
+disconnected tools for this --- a design app, a spreadsheet for costs, a
+calendar for reminders --- which works, but is fragmented and error-prone.
+
+The Lawn Designer Dashboard brings all of this into a single full-stack web
+application.  From a blank project, a user can set the lawn dimensions,
+design the layout on an interactive drag-and-drop canvas, request an
+AI-generated design, browse climate-appropriate plants, estimate costs with
+automatic labour calculation, and schedule maintenance tasks that advance
+their own due dates on completion --- all through a single React front end
+backed by a Node.js REST~API.
+
+This chapter sets out the project management plan: an overview of the
+system and its deliverables, the technology stack, the development process
+used, and the tasks, assignments, and timeline for the project.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Project Description}
+
+The Lawn Designer Dashboard is a MERN~stack web application ---
+MongoDB, Express, React, and Node.js --- that handles the full lawn
+planning workflow in one place.  After registering with a location and
+climate zone (tropical, arid, temperate, continental, or polar), a user
+creates a project with a name, dimensions (width and height in metres), and
+a brief description, then moves on to the canvas designer, the AI layout
+generator, climate-matched plants, cost estimation, and maintenance
+scheduling.
+
+The backend exposes a REST~API across six route groups --- authentication,
+projects, plants, estimates, AI, and maintenance --- all protected by an
+authentication middleware except registration and login, which verifies the
+token and attaches the authenticated user to the request.  The frontend is a
+React single-page application using React~Router~v7 for navigation, Zustand
+for state across two stores, and Axios with a request interceptor that
+attaches the security token automatically.  The 2D canvas is built with
+react-konva, with Three.js providing a 3D preview.
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Project Deliverables}
+
+The following artefacts are delivered at the end of the project:
+
+\begin{itemize}
+  \item The complete source code for the Lawn Designer Dashboard, covering
+  the Express backend, the React frontend, and the MongoDB seed script for
+  the plant catalog.
+  \item A working deployment of the application, runnable locally via the
+  documented setup steps (Node.js backend and Vite-served frontend).
+  \item This project documentation, comprising the Software Project
+  Management Plan, Software Requirements Specification, System Design
+  Description, and Implementation and Testing chapters.
+  \item The manual test case suite (Chapter~4) covering all twenty
+  implemented features, with recorded pass/fail results.
+  \item Supporting diagrams: the use case diagram, system sequence
+  diagrams, domain model, entity-relationship diagram, class diagram,
+  system architecture diagram, and swimlane activity diagram.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Tools and Technologies}
+\label{sec:tools}
+
+Table~\ref{tab:tech} lists all the technologies used in the project.
+Version numbers are taken directly from the package configuration files
+in the backend and frontend directories.
+
+\begin{longtable}{|L{1.8cm}|L{3.5cm}|C{1.8cm}|L{7.1cm}|}
+\caption{Tools and Technologies Used}
+\label{tab:tech}\\
+\hline
+\textbf{Layer} &
+\textbf{Technology} &
+\textbf{Version} &
+\textbf{Purpose and Notes} \\
+\hline
+\endfirsthead
+\multicolumn{4}{l}{\small\textit{Table~\thetable\ --- continued from previous page}} \\[2pt]
+\hline
+\textbf{Layer} &
+\textbf{Technology} &
+\textbf{Version} &
+\textbf{Purpose and Notes} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+%%── Frontend
+\rowcolor{tblalt}
+Frontend & React & 19.x & Core UI component library; virtual DOM rendering \\
+\hline
+\rowcolor{tblalt}
+Frontend & Vite & 8.x & Build tool and development server with hot-module reload \\
+\hline
+\rowcolor{tblalt}
+Frontend & Tailwind CSS & 3.4.x & Utility-first CSS framework; provides the emerald colour palette and responsive grid \\
+\hline
+\rowcolor{tblalt}
+Frontend & React Router & 7.x & Client-side SPA routing; protected route wrapper guards authenticated pages \\
+\hline
+\rowcolor{tblalt}
+Frontend & Zustand & 5.x & Lightweight global state: authentication store (user / token) and project store (projects / stats) \\
+\hline
+\rowcolor{tblalt}
+Frontend & react-konva & 19.x & Declarative Konva.js bindings for the 2D drag-and-drop design canvas \\
+\hline
+\rowcolor{tblalt}
+Frontend & Three.js & 0.184.x & 3D graphics engine used for the lawn preview mode \\
+\hline
+\rowcolor{tblalt}
+Frontend & @react-three/fiber & 9.x & React renderer for Three.js scenes \\
+\hline
+\rowcolor{tblalt}
+Frontend & @react-three/drei & 10.x & Three.js helper abstractions: OrbitControls, lighting, and geometry helpers \\
+\hline
+\rowcolor{tblalt}
+Frontend & axios & 1.x & HTTP client; request interceptor injects the JWT Bearer token automatically \\
+\hline
+\rowcolor{tblalt}
+Frontend & react-hot-toast & 2.x & Toast notifications for success, warning, and error feedback \\
+\hline
+\rowcolor{tblalt}
+Frontend & lucide-react & 1.x & Consistent SVG icon set used across all pages \\
+\hline
+%%── Backend
+\rowcolor{tblalt}
+Backend & Node.js & 18+ & Server-side JavaScript runtime \\
+\hline
+\rowcolor{tblalt}
+Backend & Express & 4.x & HTTP web framework; defines the six route groups \\
+\hline
+\rowcolor{tblalt}
+Backend & MongoDB & -- & NoSQL document database; stores all application data \\
+\hline
+\rowcolor{tblalt}
+Backend & Mongoose & 8.x & MongoDB ODM; enforces schemas for all five data models \\
+\hline
+\rowcolor{tblalt}
+Backend & jsonwebtoken & 9.x & Signs access tokens on login; verifies them in the authentication middleware \\
+\hline
+\rowcolor{tblalt}
+Backend & bcryptjs & 2.x & Hashes passwords before storage (salt factor 12) via a pre-save hook \\
+\hline
+\rowcolor{tblalt}
+Backend & express-validator & 7.x & Declarative request body validation and sanitisation on auth and project routes \\
+\hline
+\rowcolor{tblalt}
+Backend & express-rate-limit & 8.x & Rate limiting on login (10 req / 15 min) and registration (5 req / hour) endpoints \\
+\hline
+\rowcolor{tblalt}
+Backend & helmet & 8.x & Sets security-relevant HTTP response headers (CSP, HSTS, etc.) \\
+\hline
+\rowcolor{tblalt}
+Backend & morgan & 1.x & HTTP request logging in development mode \\
+\hline
+\rowcolor{tblalt}
+Backend & Groq SDK & 1.2.x & Official API client for Groq; used with the llama-3.1-8b-instant model for design and chat \\
+\hline
+%%── Dev Tools
+\rowcolor{tblalt}
+Dev Tools & nodemon & 3.x & Auto-restarts the Node.js server on file changes during development \\
+\hline
+\rowcolor{tblalt}
+Dev Tools & Postman & -- & Manual API testing and endpoint inspection \\
+\hline
+\rowcolor{tblalt}
+Dev Tools & VSCode & -- & Primary code editor with ESLint integration \\
+\hline
+\end{longtable}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Software Process Model}
+
+The project followed an \textbf{Iterative} software development model:
+rather than designing everything upfront, the work was split into five
+short iterations, each producing a testable version of the application
+before the next began.  This caught design problems early --- for example,
+realising in iteration two that the canvas coordinate system needed to map
+directly to metre dimensions for AI element positions to align correctly,
+before the assumption could spread into later modules.
+
+The five iterations were:
+
+\begin{itemize}
+
+  \item \textbf{Iteration~1 (Weeks~1--2): Requirements and architecture.}
+  Defined functional and non-functional requirements, selected the technology
+  stack, designed the five Mongoose schemas, and set up the basic Express
+  server with Mongoose connection.
+
+  \item \textbf{Iteration~2 (Weeks~3--5): Authentication and projects.}
+  Implemented user registration and login with JWT and bcrypt.  Built the
+  project CRUD~API and the corresponding React pages (dashboard, project
+  list, project detail).  Set up the Zustand stores and Axios interceptors.
+
+  \item \textbf{Iteration~3 (Weeks~6--8): Canvas designer and plant catalog.}
+  Built the 2D react-konva canvas with drag-and-drop placement and design
+  saving.  Seeded the plant database with 35~entries across seven categories
+  and implemented the plants API with full filter support.  Added the climate
+  recommendations panel.
+
+  \item \textbf{Iteration~4 (Weeks~9--11): AI integration and cost estimator.}
+  Integrated the Groq API for design generation and plant-care chat, including
+  the per-user rate limiter and JSON-retry logic.  Built the cost estimator
+  with line items and the automatic 20\% labour calculation.
+
+  \item \textbf{Iteration~5 (Weeks~12--14): Maintenance, 3D view, and testing.}
+  Added the maintenance scheduler with automatic due-date advancement.  Built
+  the 3D preview.  Added project duplication, profile
+  editing, and password change.  Completed a full manual test pass and fixed
+  edge-case bugs.
+
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Task Breakdown by Phase}
+
+The following three tables list the individual tasks completed in the
+requirements, design, and implementation phases.  Every task below was
+carried out by Zain Abbas under the supervision of the project supervisor,
+and every task has been completed.
+
+\subsection{Requirements Phase}
+
+\begin{longtable}{|C{1.0cm}|L{2.8cm}|L{7.0cm}|C{1.3cm}|C{1.3cm}|}
+\caption{Requirements Phase Tasks}
+\label{tab:req-tasks}\\
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endfirsthead
+\multicolumn{5}{l}{\small\textit{Table~\thetable\ --- continued}} \\[2pt]
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+R-01 & Project Scope Definition & Define goals, target users, and core features of the Lawn Designer Dashboard & Jan 2025 & Jan 2025 \\
+\hline
+\rowcolor{tblalt}
+R-02 & Competitive Analysis & Review iScape, PRO Landscape, Garden Planner, and SketchUp; document limitations & Jan 2025 & Jan 2025 \\
+\hline
+\rowcolor{tblalt}
+R-03 & Functional Requirements & List all features grouped by module; cross-check against project scope & Jan 2025 & Jan 2025 \\
+\hline
+\rowcolor{tblalt}
+R-04 & Non-Functional Requirements & Define performance, security, usability, and browser compatibility targets & Jan 2025 & Feb 2025 \\
+\hline
+\rowcolor{tblalt}
+R-05 & Technology Selection & Evaluate MERN stack, canvas libraries (react-konva), and Groq vs.\ other LLM APIs & Feb 2025 & Feb 2025 \\
+\hline
+\rowcolor{tblalt}
+R-06 & System Architecture Design & Decide on MVC backend pattern, REST structure, and Zustand store design & Feb 2025 & Feb 2025 \\
+\hline
+\end{longtable}
+
+\subsection{Design Phase}
+
+\begin{longtable}{|C{1.0cm}|L{2.8cm}|L{7.0cm}|C{1.3cm}|C{1.3cm}|}
+\caption{Design Phase Tasks}
+\label{tab:design-tasks}\\
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endfirsthead
+\multicolumn{5}{l}{\small\textit{Table~\thetable\ --- continued}} \\[2pt]
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+D-01 & Database Schema Design & Model User, Project, Plant, Estimate, and MaintenanceTask with Mongoose schemas & Feb 2025 & Feb 2025 \\
+\hline
+\rowcolor{tblalt}
+D-02 & REST API Endpoint Design & Define all routes and HTTP methods across the six route groups & Feb 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+D-03 & UI/UX Wireframes & Sketch page layouts for Dashboard, Designer, Plants, Estimator, and Maintenance & Mar 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+D-04 & Canvas Interaction Design & Plan element placement, drag-and-drop logic, zoom, and metre-to-pixel coordinate mapping & Mar 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+D-05 & AI Prompt Design & Design the prompt template, element metadata map, and JSON-retry strategy for Groq & Mar 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+D-06 & Security Design & Plan JWT flow, bcrypt settings, rate-limit windows, and helmet configuration & Mar 2025 & Mar 2025 \\
+\hline
+\end{longtable}
+
+\subsection{Implementation Phase}
+
+\begin{longtable}{|C{1.0cm}|L{2.8cm}|L{7.0cm}|C{1.3cm}|C{1.3cm}|}
+\caption{Implementation Phase Tasks}
+\label{tab:impl-tasks}\\
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endfirsthead
+\multicolumn{5}{l}{\small\textit{Table~\thetable\ --- continued}} \\[2pt]
+\hline
+\textbf{ID} &
+\textbf{Task} &
+\textbf{Description} &
+\textbf{Start} &
+\textbf{End} \\
+\hline
+\endhead
+\endfoot
+\endlastfoot
+\rowcolor{tblalt}
+I-01 & Backend Server Setup & Initialise Express with cors, helmet, and morgan; connect Mongoose to MongoDB & Mar 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+I-02 & User Authentication & Register and login endpoints, JWT generation, bcrypt hashing, protect middleware & Mar 2025 & Mar 2025 \\
+\hline
+\rowcolor{tblalt}
+I-03 & Profile Management & Update profile, change password, and delete account endpoints & Mar 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-04 & Projects CRUD~API & Create, read, update, delete, and duplicate project endpoints with ownership checks & Apr 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-05 & Dashboard Stats~API & Aggregation endpoints for overview stats and recent projects & Apr 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-06 & Plant Database Seeding & Seed 35~plants across 7 categories with all required fields via the seed script & Apr 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-07 & Plant Catalog~API & Plants API with filter support by category, sun, water, climate, and size & Apr 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-08 & Frontend Auth Flow & Login/Register pages, Zustand state stores, JWT persistence, Axios interceptors & Apr 2025 & Apr 2025 \\
+\hline
+\rowcolor{tblalt}
+I-09 & Canvas Designer (2D) & react-konva stage, element palette, drag-and-move placement, save design JSON & Apr 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-10 & 3D Preview Mode & 3D preview mode with orbit controls and coloured element meshes & May 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-11 & AI Design Generator & Groq SDK integration, per-user rate limiter, JSON-retry, canvas population & May 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-12 & Plant-Care AI Chat & Conversational AI chat with 10-turn history forwarded to Groq & May 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-13 & Cost Estimator & Line-item table, 20\% labour calculation, save estimate, update project cost & May 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-14 & Maintenance Scheduler & Task CRUD, frequency-based due-date advancement on task completion & May 2025 & May 2025 \\
+\hline
+\rowcolor{tblalt}
+I-15 & Testing and Bug Fixes & Manual test coverage for all modules; error-handling and edge-case review & May 2025 & May 2025 \\
+\hline
+\end{longtable}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Team Assignments}
+
+Table~\ref{tab:assignments} shows the role and responsibilities of each
+project member.  Because this is a solo final year project, all development
+work was carried out by a single student under the supervision of the
+project supervisor.
+
+\begin{table}[H]
+\centering
+\caption{Team Assignments}
+\label{tab:assignments}
+\begin{tabular}{|L{3.8cm}|L{3.8cm}|L{6.5cm}|}
+\hline
+\textbf{Member} &
+\textbf{Role} &
+\textbf{Responsibilities} \\
+\hline
+\rowcolor{tblalt}
+Zain Abbas &
+Full-Stack Developer &
+All backend and frontend development, database design, AI integration,
+canvas designer, testing, and documentation \\
+\hline
+\rowcolor{tblalt}
+\ph{SUPERVISOR NAME} &
+Project Supervisor &
+Requirement review, design feedback, progress meetings, and final
+evaluation \\
+\hline
+\end{tabular}
+\end{table}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Project Timeline}
+
+Figure~\ref{fig:timeline} shows the overall project timeline.
+Replace this placeholder with your own timeline diagram once it is ready.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[12cm]{Insert project timeline image here (e.g., from GanttProject or Excel).}
+  \caption{Project Timeline}
+  \label{fig:timeline}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────────────────────
+\section{Gantt Chart}
+
+Figure~\ref{fig:gantt} shows the Gantt chart for all development phases.
+Replace this placeholder with your actual chart.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[12cm]{Insert Gantt chart image here. Export from GanttProject, MS Project, or a similar tool and save to the images/ folder.}
+  \caption{Gantt Chart}
+  \label{fig:gantt}
+\end{figure}
