@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Search, X as XIcon, LayoutTemplate } from 'lucide-react';
+import { Search, X as XIcon } from 'lucide-react';
+import toast from 'react-hot-toast';
 import useDesignStore from '../store/designStore';
+import { TEMPLATES, instantiateTemplate } from '../utils/templates';
 
 const PLANT_ITEMS = [
   { kind: 'tree', name: 'Tree', icon: '🌳', size: 1.1 },
@@ -43,8 +45,18 @@ export default function LeftPanel({ dimensions }) {
   const [tab, setTab] = useState('Plants');
   const [search, setSearch] = useState('');
   const addItem = useDesignStore((s) => s.addItem);
+  const addItems = useDesignStore((s) => s.addItems);
+  const itemCount = useDesignStore((s) => s.items.length);
   const drawKind = useDesignStore((s) => s.drawKind);
   const setDrawKind = useDesignStore((s) => s.setDrawKind);
+
+  const applyTemplate = (template) => {
+    if (itemCount > 0 && !confirm(`Add the "${template.name}" layout on top of your current ${itemCount} element${itemCount !== 1 ? 's' : ''}?`)) {
+      return;
+    }
+    addItems(instantiateTemplate(template, dimensions));
+    toast.success(`Applied "${template.name}"`);
+  };
 
   const placeAtRandom = (item, type) => {
     const margin = 0.5;
@@ -138,12 +150,71 @@ export default function LeftPanel({ dimensions }) {
           </div>
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2">
-          <LayoutTemplate size={22} className="text-gray-700" />
-          <p className="text-xs text-gray-600">Starter layouts arrive in a later step.</p>
+        <div className="flex-1 overflow-y-auto p-2 space-y-2">
+          <p className="px-1 py-1 text-xs text-gray-500">
+            One-click starter layouts, scaled to your lawn's actual size. Adds on top of what's already there.
+          </p>
+          {TEMPLATES.map((t) => (
+            <TemplateCard key={t.id} template={t} onApply={() => applyTemplate(t)} />
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+const PREVIEW_SURFACE_FILL = {
+  bed: '#6b4f2a', path: '#9e8b6e', paving: '#b0bec5', gravel: '#a1a1a1', water: '#2196f3',
+};
+
+/* Small abstract top-down preview (not a screenshot) so a template's layout
+   is recognisable at a glance before it's applied — a plant dot, an object
+   dot, or a surface rectangle, laid out at the template's real fractional
+   positions on a mini lawn. */
+function TemplatePreview({ layout }) {
+  return (
+    <svg viewBox="0 0 100 100" className="w-full h-full">
+      <rect x={0} y={0} width={100} height={100} fill="#2f5d22" rx={4} />
+      {layout.map((el, i) => {
+        if (el.type === 'surface') {
+          return (
+            <rect
+              key={i}
+              x={el.x * 100} y={el.y * 100} width={el.w * 100} height={el.h * 100}
+              fill={PREVIEW_SURFACE_FILL[el.kind] || '#9e8b6e'} opacity={0.85} rx={1}
+            />
+          );
+        }
+        return (
+          <circle
+            key={i}
+            cx={el.x * 100} cy={el.y * 100} r={el.type === 'plant' ? 3.2 : 2.6}
+            fill={el.type === 'plant' ? '#4ade80' : '#d9a066'}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function TemplateCard({ template, onApply }) {
+  return (
+    <button
+      onClick={onApply}
+      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-800/60 hover:bg-gray-700 border border-transparent hover:border-green-600/50 text-left transition-all group"
+    >
+      <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-black/30">
+        <TemplatePreview layout={template.layout} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm leading-none">{template.icon}</span>
+          <span className="text-gray-100 text-xs font-semibold truncate">{template.name}</span>
+        </div>
+        <p className="text-[11px] text-gray-500 leading-snug mt-0.5 line-clamp-2">{template.tagline}</p>
+        <p className="text-[10px] text-gray-600 mt-1 truncate">{template.bestFor}</p>
+      </div>
+    </button>
   );
 }
 
